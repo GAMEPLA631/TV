@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRISM TV NETWORK // WSS Cloud Broadcast</title>
+  <title>PRISM TV NETWORK // 16K WSS Cloud Broadcast</title>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,12 +95,9 @@
     .ticker-marquee { white-space: nowrap; overflow: hidden; flex: 1; font-weight: 600; color: #f5f2ff; }
     .ticker-marquee span { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; }
     @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
-    .chat-box { display: flex; flex-direction: column; height: 100%; min-height: 460px; padding: 16px; }
-    .chat-box h3 { font-family: 'Syne', sans-serif; margin-bottom: 10px; color: var(--cyan); }
-    .chat-messages { flex: 1; overflow-y: auto; max-height: 420px; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; margin-bottom: 12px; }
-    .chat-msg { background: rgba(255,255,255,0.06); border-left: 3px solid var(--magenta); padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; word-break: break-word; }
-    .chat-msg strong { color: var(--lime); margin-right: 6px; }
-    .chat-form { display: flex; gap: 8px; }
+    .chat-box { display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 420px; padding: 18px; }
+    .chat-box h3 { font-family: 'Syne', sans-serif; margin-bottom: 12px; color: var(--cyan); }
+    .watch-info-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(0,247,255,0.25); border-radius: 14px; padding: 14px; font-size: 0.88rem; line-height: 1.5; color: #d8d2f8; }
     input, select { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 12px; border-radius: 11px; font-family: inherit; font-size: 0.9rem; outline: none; width: 100%; }
     input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 247, 255, 0.3); }
     select option { background: #100826; color: #fff; }
@@ -152,7 +149,7 @@
         <div class="prism-logo">TV</div>
         <div>
           <h1>PRISM TV NETWORK</h1>
-          <small>3 KANÁLY • WSS CLOUD DATABÁZA • GITHUB PAGES HOSTING</small>
+          <small>3 KANÁLY • 16K WSS CLOUD SYSTÉM • GITHUB PAGES HOSTING</small>
         </div>
       </div>
 
@@ -193,7 +190,7 @@
             <div class="tv-hud-top">
               <div class="hud-tag" id="hudChannelTag">CH 01 // HYPERGLITCH TV</div>
               <div class="hud-tag" id="hudTimerTag">OFFLINE</div>
-              <div class="hud-tag" id="hudViewersTag">👁️ 0 divákov</div>
+              <div class="hud-tag" id="hudViewersTag">📡 16K LIVE REŽIM</div>
             </div>
 
             <button id="unmuteBtn" class="unmute-btn" onclick="event.stopPropagation(); unmuteTv()">🔊 KLIKNI PRE ZAPNUTIE ZVUKU</button>
@@ -201,8 +198,9 @@
             <div id="screenOverlay" class="screen-overlay">
               <h2 id="overlayTitle">KANÁL PRÁVE NEVYSIELA</h2>
               <p id="overlayDesc" style="color:#ccc6ec; max-width:540px; line-height:1.5; margin-bottom:14px;">
-                Pripojené k WSS Cloud databáze. Keď sa nahrá súbor alebo spustí vysielanie, obraz aj zvuk sa hneď spustia.
+                Pripojené k WSS Cloud databáze. Keď sa spustí vysielanie, obraz aj zvuk sa hneď spustia.
               </p>
+              <button id="reconnectViewerBtn" class="btn btn-cyan" style="display:none; margin-bottom:12px;" onclick="event.stopPropagation(); reconnectViewerManual()">🔄 Znova sa pripojiť</button>
               <div id="viewerProgressWrap" style="width:280px; display:none;">
                 <div class="progress-bar-bg" style="display:block;">
                   <div class="progress-bar-fill" id="viewerProgressFill"></div>
@@ -218,13 +216,17 @@
         </div>
 
         <div class="rainbow-border chat-box">
-          <h3>⚡ LIVE CHAT KANÁLA</h3>
-          <div class="chat-messages" id="chatMessages"></div>
-          <form class="chat-form" onsubmit="sendChat(event)">
-            <input type="text" id="chatNick" placeholder="Meno" value="Divák" style="max-width:95px;" maxlength="18" />
-            <input type="text" id="chatInput" placeholder="Napíš správu do chatu..." maxlength="160" />
-            <button type="submit" class="btn btn-cyan">Poslať</button>
-          </form>
+          <div>
+            <h3>📡 SYSTÉM SLEDOVANIA (16K)</h3>
+            <div class="watch-info-card">
+              <p style="margin-bottom:10px;"><strong style="color:var(--lime);">● REŽIM IBA SLEDOVANIE:</strong> Písanie správ divákmi je vypnuté, aby vysielanie zvládlo až <strong>16 000 divákov naraz</strong> bez sekania a blokovania.</p>
+              <p style="margin-bottom:10px;"><strong style="color:var(--cyan);">● AUTOMATICKÉ ODPOJENIE:</strong> Keď prevádzkovateľ vypne LIVE vysielanie alebo celú TV, všetci diváci sa okamžite odpoja zo servera.</p>
+              <p id="watchChannelStatus" style="font-family:'JetBrains Mono', monospace; color:var(--yellow); font-size:0.8rem;">Stav: Pripojený na sledovanie</p>
+            </div>
+          </div>
+          <div style="font-family:'JetBrains Mono', monospace; font-size:0.75rem; color:#9e96c9; text-align:center; padding-top:12px;">
+            PRISM TV • ZERO-CHAT 16K FANOUT
+          </div>
         </div>
       </div>
     </section>
@@ -322,7 +324,7 @@
             </div>
 
             <div class="notice">
-              <strong>Iba WSS Cloud (nič sa neukladá na GitHub):</strong> Súbor sa prenesie k divákom priamo cez tvoju `wss://` URL a prehrá sa so 100 % pôvodným zvukom. Keď nahráš iný súbor alebo dáš STOP, predošlý sa ihneď vymaže.
+              <strong>16K Režim vysielania:</strong> Diváci nezaťažujú server správami a pri ukončení LIVE (STOP / Vypnúť TV) sa všetci diváci okamžite odpoja.
             </div>
           </div>
 
@@ -337,7 +339,7 @@
 
             <div class="timer-box" id="studioTimerDisplay">PRIPRAVENÉ</div>
             <div class="btn-row">
-              <button class="btn btn-danger" style="flex:1;" onclick="stopBroadcast()">⏹️ STOP KANÁL (VYMAZAŤ)</button>
+              <button class="btn btn-danger" style="flex:1;" onclick="stopBroadcast()">⏹️ STOP KANÁL (ODPOJIŤ DIVÁKOV)</button>
             </div>
 
             <hr style="border-color:rgba(255,255,255,0.12); margin:14px 0;">
@@ -443,28 +445,23 @@
       brokerPass: localStorage.getItem("prism_mqtt_pass") || "",
       clientId: "prism_" + Math.random().toString(36).slice(2, 10),
       connected: false,
+      viewerDisconnectedByLiveStop: false,
       cloudAdmin: null,
       studioUnlocked: false,
       tvPower: true,
       selectedChannel: 1,
       channels: structuredClone(CHANNELS_FALLBACK),
       ads: structuredClone(ADS_FALLBACK),
-      presenceMap: new Map(),
-      viewers: { 1: 0, 2: 0, 3: 0 },
       loadedFileKey: "",
       autoAdsEnabled: false, autoAdTimer: null, autoAdIndex: 0
     };
 
-    // Štúdio dočasné súbory v RAM (predošlý sa okamžite maže)
-    const studioFiles = new Map(); // chId -> { fileId, chunks: [b64...] }
-    const activeSendTimers = new Map(); // chId -> timerId
+    const studioFiles = new Map();
+    const carouselTimers = new Map();
     let studioQueue = [], studioQueueIdx = -1, queueNextTimer = null, previewBlobUrl = "";
 
-    // Divák príjem blokov z WSS
-    const viewerRecv = new Map(); // fileId -> { chunks: [], received: 0, total: 0, blobUrl: "" }
-    let missingCheckTimer = null;
+    const viewerRecv = new Map();
 
-    // Podcast & Živý WSS
     let podRecorder = null, podStream = null, podChunks = [], isRecordingPod = false;
     let liveWssStream = null, liveWssTimer = null, liveWssCtx = null, liveWssPcm = [], liveWssSamples = 0, isLiveWss = false;
     let viewerAudioCtx = null, nextAudioTime = 0;
@@ -489,9 +486,9 @@
       document.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
       syncLockScreenMode();
       renderChannelsBar();
-      connectMqtt(state.brokerUrl, state.brokerUser, state.brokerPass);
 
-      setInterval(sendPresenceHeartbeat, 20000);
+      // Náhodné rozloženie pripojenia pre prípad nárazu 16K divákov
+      setTimeout(() => connectMqtt(state.brokerUrl, state.brokerUser, state.brokerPass), Math.floor(Math.random() * 600));
       setInterval(updateUIAndAutoExpire, 500);
     });
 
@@ -536,17 +533,17 @@
       connectMqtt(url, u, p);
     }
 
-    // Bezpečné limity podľa vybraného brokera (connectmq = 64KB / 10 msg/s)
     function getSafeChunkConfig() {
       if (state.brokerUrl.includes("connectmq")) return { binSize: 32 * 1024, delayMs: 185 };
       return { binSize: 120 * 1024, delayMs: 185 };
     }
 
     // =========================================================================
-    // MQTT WSS CLOUD PRIPOJENIE
+    // MQTT WSS CLOUD PRIPOJENIE (16K PASÍVNY FANOUT + ODPOJENIE PO STOP)
     // =========================================================================
     function connectMqtt(brokerUrl, username = "", password = "") {
       if (state.mqttClient) { try { state.mqttClient.end(true); } catch {} }
+      state.viewerDisconnectedByLiveStop = false;
       state.brokerUrl = brokerUrl; state.brokerUser = username; state.brokerPass = password;
       updateWsPill("warn", "WSS: PRIPÁJAM...");
 
@@ -560,6 +557,8 @@
       client.on("connect", () => {
         state.connected = true;
         updateWsPill("ok", "WSS: ONLINE");
+        document.getElementById("reconnectViewerBtn").style.display = "none";
+        document.getElementById("watchChannelStatus").textContent = "Stav: Pripojený na sledovanie (16K režim)";
         const lbl = document.getElementById("activeBrokerLabel");
         if (lbl) lbl.textContent = "WSS URL: " + brokerUrl;
         logWss("Pripojené k " + brokerUrl);
@@ -567,14 +566,11 @@
         client.subscribe([
           `prismtv/${NS}/config/admin`,
           `prismtv/${NS}/state`,
+          `prismtv/${NS}/ctrl`,
           `prismtv/${NS}/ad/+`,
-          `prismtv/${NS}/presence`,
-          `prismtv/${NS}/chat/+`,
-          `prismtv/${NS}/req`,
           `prismtv/${NS}/fchunk/+`,
           `prismtv/${NS}/live/+`
         ], { qos: 0 }, () => {
-          sendPresenceHeartbeat();
           syncViewerPlayback();
         });
       });
@@ -592,9 +588,28 @@
           return;
         }
 
+        // Príkaz na okamžité odpojenie divákov po vypnutí LIVE alebo celej TV
+        if (topic === `prismtv/${NS}/ctrl`) {
+          if (!state.studioUnlocked) {
+            if (data?.action === "DISCONNECT_ALL" || (data?.action === "DISCONNECT_CH" && Number(data.chId) === state.selectedChannel)) {
+              disconnectViewerNow("Vysielanie bolo vypnuté – boli ste odpojení zo servera.");
+            }
+          }
+          return;
+        }
+
         if (topic === `prismtv/${NS}/state`) {
+          const prevLive = state.channels.find(c => c.id === state.selectedChannel)?.isLive;
           state.tvPower = Boolean(data.tvPower);
           if (Array.isArray(data.channels)) state.channels = data.channels;
+          const nowLive = state.channels.find(c => c.id === state.selectedChannel)?.isLive;
+
+          // Ak bolo live zapnuté a práve sa vyplo (alebo TV vypnutá), divák sa odpojí
+          if (!state.studioUnlocked && (!state.tvPower || (prevLive && !nowLive))) {
+            disconnectViewerNow("LIVE vysielanie bolo ukončené – boli ste odpojení.");
+            return;
+          }
+
           renderChannelsBar();
           updatePowerUI();
           syncViewerPlayback();
@@ -614,26 +629,6 @@
           return;
         }
 
-        if (topic === `prismtv/${NS}/presence`) {
-          if (data?.clientId) {
-            if (data.ch === 0) state.presenceMap.delete(data.clientId);
-            else state.presenceMap.set(data.clientId, { ch: Number(data.ch), ts: Date.now() });
-            recountViewers();
-          }
-          return;
-        }
-
-        if (topic.startsWith(`prismtv/${NS}/chat/`)) {
-          const chId = Number(topic.split("/").pop());
-          if (chId === state.selectedChannel && data.fromId !== state.clientId) appendChat(data.user, data.text);
-          return;
-        }
-
-        if (topic === `prismtv/${NS}/req`) {
-          handleStudioChunkRequest(data);
-          return;
-        }
-
         if (topic.startsWith(`prismtv/${NS}/fchunk/`)) {
           const chId = Number(topic.split("/").pop());
           if (chId === state.selectedChannel) handleIncomingFileChunk(data);
@@ -648,8 +643,43 @@
         }
       });
 
-      client.on("offline", () => { state.connected = false; updateWsPill("warn", "WSS: PRIPÁJAM..."); });
+      client.on("offline", () => {
+        if (!state.viewerDisconnectedByLiveStop) {
+          state.connected = false;
+          updateWsPill("warn", "WSS: PRIPÁJAM...");
+        }
+      });
       client.on("error", (err) => logWss("WSS chyba: " + (err?.message || err)));
+    }
+
+    function disconnectViewerNow(reasonText) {
+      state.viewerDisconnectedByLiveStop = true;
+      state.connected = false;
+      stopViewerMedia();
+      for (const r of viewerRecv.values()) { if (r.blobUrl) URL.revokeObjectURL(r.blobUrl); }
+      viewerRecv.clear();
+
+      if (state.mqttClient) {
+        try { state.mqttClient.end(true); } catch {}
+        state.mqttClient = null;
+      }
+
+      updateWsPill("err", "WSS: ODPOJENÉ");
+      renderChannelsBar();
+      updatePowerUI();
+
+      const overlay = document.getElementById("screenOverlay");
+      overlay.classList.remove("hidden");
+      document.getElementById("overlayTitle").textContent = "VYSIELANIE UKONČENÉ";
+      document.getElementById("overlayDesc").textContent = reasonText || "Diváci boli odpojení.";
+      document.getElementById("viewerProgressWrap").style.display = "none";
+      document.getElementById("reconnectViewerBtn").style.display = "inline-flex";
+      document.getElementById("watchChannelStatus").textContent = "Stav: Odpojený (LIVE vypnuté)";
+    }
+
+    function reconnectViewerManual() {
+      document.getElementById("reconnectViewerBtn").style.display = "none";
+      connectMqtt(state.brokerUrl, state.brokerUser, state.brokerPass);
     }
 
     function pubMqtt(topic, obj, retain = false, qos = 0) {
@@ -657,28 +687,6 @@
         state.mqttClient.publish(topic, JSON.stringify(obj), { qos, retain });
       }
     }
-
-    function sendPresenceHeartbeat() {
-      if (!state.connected) return;
-      pubMqtt(`prismtv/${NS}/presence`, { clientId: state.clientId, ch: state.selectedChannel }, false, 0);
-    }
-
-    function recountViewers() {
-      const now = Date.now();
-      const counts = { 1: 0, 2: 0, 3: 0 };
-      for (const [id, info] of state.presenceMap.entries()) {
-        if (now - info.ts > 48000) state.presenceMap.delete(id);
-        else if (counts[info.ch] !== undefined) counts[info.ch]++;
-      }
-      state.viewers = counts;
-      renderChannelsBar();
-      const ch = state.channels.find(c => c.id === state.selectedChannel);
-      if (ch) document.getElementById("hudViewersTag").textContent = `👁️ ${state.viewers[ch.id] || 0} divákov`;
-    }
-
-    window.addEventListener("beforeunload", () => {
-      if (state.connected) pubMqtt(`prismtv/${NS}/presence`, { clientId: state.clientId, ch: 0 }, false, 0);
-    });
 
     // =========================================================================
     // ADMIN PRIHLÁSENIE
@@ -715,6 +723,7 @@
         return;
       }
       state.studioUnlocked = true;
+      if (!state.connected) connectMqtt(state.brokerUrl, state.brokerUser, state.brokerPass);
       document.getElementById("loggedUserLabel").textContent = u;
       document.getElementById("studioLockScreen").style.display = "none";
       document.getElementById("studioDashboard").style.display = "block";
@@ -730,7 +739,7 @@
     }
 
     // =========================================================================
-    // PRENOS SÚBORU (MP4 / MP3) CEZ WSS CLOUD (100 % ORIGINÁLNY ZVUK)
+    // 16K BROADCAST CAROUSEL (ŠTÚDIO POSIELA SÚBOR BEZ ZÁŤAŽE OD DIVÁKOV)
     // =========================================================================
     function getMediaDuration(file) {
       return new Promise((resolve) => {
@@ -783,7 +792,6 @@
         chunks.push(uint8ToBase64(bytes.subarray(off, Math.min(bytes.length, off + binSize))));
       }
 
-      // Okamžite nahradí / vymaže predošlý súbor v RAM
       const fileId = "f_" + Date.now();
       studioFiles.set(chId, { fileId, chunks });
 
@@ -798,9 +806,11 @@
 
       publishTvState();
       renderChannelsBar();
+      startCarouselLoop(chId, fileId, chunks);
+
       pFill.style.width = "100%";
-      pText.textContent = `🔴 VYSIELA SA LIVE: ${file.name} (predošlý súbor vymazaný)`;
-      logWss(`CH 0${chId} vysiela ${file.name} (${chunks.length} blokov)`);
+      pText.textContent = `🔴 VYSIELA SA LIVE (16K): ${file.name} (predošlý súbor vymazaný)`;
+      logWss(`CH 0${chId} vysiela ${file.name} (${chunks.length} blokov, 16K režim)`);
 
       if (studioQueue.length > 1 && dur > 1) {
         queueNextTimer = setTimeout(() => {
@@ -810,11 +820,34 @@
       }
     }
 
+    function startCarouselLoop(chId, fileId, chunks) {
+      if (carouselTimers.has(chId)) clearTimeout(carouselTimers.get(chId));
+      const { delayMs } = getSafeChunkConfig();
+      let idx = 0;
+
+      const step = () => {
+        if (!state.connected || studioFiles.get(chId)?.fileId !== fileId) {
+          carouselTimers.delete(chId);
+          return;
+        }
+        pubMqtt(`prismtv/${NS}/fchunk/${chId}`, { fileId, idx, total: chunks.length, d: chunks[idx] }, false, 0);
+        idx++;
+        if (idx >= chunks.length) {
+          idx = 0;
+          carouselTimers.set(chId, setTimeout(step, 2200)); // Krátka pauza medzi cyklami pre nových divákov
+        } else {
+          carouselTimers.set(chId, setTimeout(step, delayMs));
+        }
+      };
+      carouselTimers.set(chId, setTimeout(step, 150));
+    }
+
     function broadcastDirectUrl() {
       const url = document.getElementById("directMediaUrlInput").value.trim();
       if (!url) return alert("Zadaj URL na MP4 alebo MP3.");
       const chId = Number(document.getElementById("studioChannelSelect").value);
       studioFiles.delete(chId);
+      if (carouselTimers.has(chId)) { clearTimeout(carouselTimers.get(chId)); carouselTimers.delete(chId); }
       const now = Date.now();
       const ch = state.channels.find(c => c.id === chId);
       ch.isLive = true; ch.mode = "url"; ch.startedAt = now; ch.endsAt = now + FOUR_HOURS_MS;
@@ -825,42 +858,12 @@
       document.getElementById("uploadStatusText").textContent = "🔴 VYSIELA SA Z URL: " + url;
     }
 
-    function handleStudioChunkRequest(req) {
-      if (!state.studioUnlocked || !req?.fileId) return;
-      const entry = studioFiles.get(Number(req.chId));
-      if (!entry || entry.fileId !== req.fileId) return;
-
-      // Ak už beží posielanie celého súboru, nespúšťame duplicitnú slučku
-      if (req.kind === "NEED_FILE") {
-        if (activeSendTimers.has(req.chId)) return;
-        const indices = entry.chunks.map((_, i) => i);
-        sendChunkList(req.chId, entry.fileId, entry.chunks, indices);
-      } else if (req.kind === "NEED_MISSING" && Array.isArray(req.missing)) {
-        if (activeSendTimers.has(req.chId)) return;
-        sendChunkList(req.chId, entry.fileId, entry.chunks, req.missing.slice(0, 200));
-      }
-    }
-
-    function sendChunkList(chId, fileId, chunks, indices) {
-      const { delayMs } = getSafeChunkConfig();
-      let pos = 0;
-      const tid = setInterval(() => {
-        if (!state.connected || pos >= indices.length || studioFiles.get(chId)?.fileId !== fileId) {
-          clearInterval(tid);
-          activeSendTimers.delete(chId);
-          return;
-        }
-        const idx = indices[pos++];
-        pubMqtt(`prismtv/${NS}/fchunk/${chId}`, { fileId, idx, total: chunks.length, d: chunks[idx] }, false, 0);
-      }, delayMs);
-      activeSendTimers.set(chId, tid);
-    }
-
     function handleIncomingFileChunk(pkt) {
       const ch = state.channels.find(c => c.id === state.selectedChannel);
       if (!ch || !ch.isLive || ch.fileId !== pkt.fileId) return;
 
       let rec = viewerRecv.get(pkt.fileId);
+      if (rec?.blobUrl) return; // Už stiahnuté – nula záťaže!
       if (!rec) {
         rec = { chunks: new Array(pkt.total), received: 0, total: pkt.total, blobUrl: "" };
         viewerRecv.set(pkt.fileId, rec);
@@ -876,10 +879,9 @@
       document.getElementById("viewerProgressText").textContent = `Načítavam vysielanie cez WSS: ${pct}%`;
 
       if (rec.received >= rec.total && !rec.blobUrl) {
-        clearInterval(missingCheckTimer);
         const blob = new Blob(rec.chunks, { type: ch.mime || "video/mp4" });
         rec.blobUrl = URL.createObjectURL(blob);
-        rec.chunks = []; // Uvoľníme pole
+        rec.chunks = [];
         playViewerBlob(ch, rec.blobUrl);
       }
     }
@@ -916,9 +918,9 @@
     }
 
     function syncViewerPlayback() {
+      if (state.viewerDisconnectedByLiveStop) return;
       const ch = state.channels.find(c => c.id === state.selectedChannel) || state.channels[0];
       document.getElementById("hudChannelTag").textContent = `${ch.code} // ${ch.name}`;
-      document.getElementById("hudViewersTag").textContent = `👁️ ${state.viewers[ch.id] || 0} divákov`;
       document.getElementById("tvTickerText").textContent = ch.ticker;
       document.getElementById("tickerBadge").textContent = ch.id === 3 ? "PODCAST SPRÁVY" : "LIVE INFO";
 
@@ -935,7 +937,7 @@
 
       if (!ch.isLive) {
         overlay.classList.remove("hidden"); pWrap.style.display = "none";
-        title.textContent = `${ch.name} JE OFFLINE`; desc.textContent = "Čaká sa na nahranie videa/hudby alebo spustenie vysielania.";
+        title.textContent = `${ch.name} JE OFFLINE`; desc.textContent = "Čaká sa na spustenie vysielania zo štúdia.";
         stopViewerMedia(); return;
       }
 
@@ -966,25 +968,10 @@
       title.textContent = "NAČÍTAVAM VYSIELANIE...";
       desc.textContent = `Prijímam súbor (${ch.filename}) cez WSS Cloud databázu.`;
       pWrap.style.display = "block";
-      pubMqtt(`prismtv/${NS}/req`, { kind: "NEED_FILE", chId: ch.id, fileId: ch.fileId, fromId: state.clientId }, false, 1);
-
-      clearInterval(missingCheckTimer);
-      missingCheckTimer = setInterval(() => {
-        const cur = viewerRecv.get(ch.fileId);
-        if (cur && cur.blobUrl) return clearInterval(missingCheckTimer);
-        if (cur && cur.received < cur.total) {
-          const miss = [];
-          for (let i = 0; i < cur.total; i++) if (!cur.chunks[i]) miss.push(i);
-          if (miss.length > 0) pubMqtt(`prismtv/${NS}/req`, { kind: "NEED_MISSING", chId: ch.id, fileId: ch.fileId, missing: miss }, false, 0);
-        } else if (!cur) {
-          pubMqtt(`prismtv/${NS}/req`, { kind: "NEED_FILE", chId: ch.id, fileId: ch.fileId, fromId: state.clientId }, false, 0);
-        }
-      }, 4000);
     }
 
     function stopViewerMedia() {
       state.loadedFileKey = "";
-      clearInterval(missingCheckTimer);
       const p = document.getElementById("tvStreamPlayer");
       p.pause(); p.removeAttribute("src"); p.load();
       document.getElementById("tvLiveCanvas").style.display = "none";
@@ -1133,7 +1120,7 @@
     }
 
     // =========================================================================
-    // OVLÁDANIE TV, CHAT, 12 REKLÁM
+    // OVLÁDANIE TV & OKAMŽITÉ ODPOJENIE DIVÁKOV PRI VYPNUTÍ LIVE
     // =========================================================================
     function publishTvState() {
       pubMqtt(`prismtv/${NS}/state`, { tvPower: state.tvPower, channels: state.channels }, true, 1);
@@ -1144,14 +1131,16 @@
       studioQueue = []; studioQueueIdx = -1;
       const chId = Number(document.getElementById("studioChannelSelect").value);
       studioFiles.delete(chId);
-      if (activeSendTimers.has(chId)) { clearInterval(activeSendTimers.get(chId)); activeSendTimers.delete(chId); }
+      if (carouselTimers.has(chId)) { clearTimeout(carouselTimers.get(chId)); carouselTimers.delete(chId); }
       const preview = document.getElementById("studioFilePreview");
       preview.pause(); preview.removeAttribute("src"); preview.load();
-      document.getElementById("uploadStatusText").textContent = "Vysielanie zastavené a súbor vymazaný.";
+      document.getElementById("uploadStatusText").textContent = "Vysielanie zastavené, súbor vymazaný a diváci odpojení.";
       const ch = state.channels.find(c => c.id === chId);
       ch.isLive = false; ch.startedAt = 0; ch.endsAt = 0; ch.activeAdSlot = 0; ch.adEndsAt = 0;
       ch.fileId = ""; ch.fileUrl = ""; ch.totalChunks = 0; ch.filename = "";
-      publishTvState(); renderChannelsBar(); syncViewerPlayback();
+      publishTvState();
+      pubMqtt(`prismtv/${NS}/ctrl`, { action: "DISCONNECT_CH", chId }, false, 1);
+      renderChannelsBar(); syncViewerPlayback();
     }
 
     function setMasterPower(power) {
@@ -1159,9 +1148,10 @@
       if (!state.tvPower) {
         clearTimeout(queueNextTimer); studioQueue = [];
         studioFiles.clear();
-        for (const tid of activeSendTimers.values()) clearInterval(tid);
-        activeSendTimers.clear();
+        for (const tid of carouselTimers.values()) clearTimeout(tid);
+        carouselTimers.clear();
         state.channels.forEach(c => { c.isLive = false; c.startedAt = 0; c.endsAt = 0; c.activeAdSlot = 0; c.adEndsAt = 0; c.fileId = ""; c.fileUrl = ""; c.totalChunks = 0; });
+        pubMqtt(`prismtv/${NS}/ctrl`, { action: "DISCONNECT_ALL" }, false, 1);
       }
       publishTvState(); updatePowerUI(); renderChannelsBar(); syncViewerPlayback();
     }
@@ -1210,7 +1200,7 @@
         return `
           <div class="channel-card ${isSel ? "selected" : ""}" onclick="selectChannel(${ch.id})">
             <div class="ch-top">
-              <span class="ch-code">${escapeHtml(ch.code)} • 👁️ ${state.viewers[ch.id] || 0}</span>
+              <span class="ch-code">${escapeHtml(ch.code)}</span>
               <span class="live-badge ${live ? "on" : ""}">${live ? "● LIVE" : "OFFLINE"}</span>
             </div>
             <div class="ch-name">${escapeHtml(ch.name)}</div>
@@ -1224,8 +1214,11 @@
       if (state.selectedChannel === channelId) return;
       state.selectedChannel = channelId;
       stopViewerMedia();
-      document.getElementById("chatMessages").innerHTML = "";
-      sendPresenceHeartbeat(); renderChannelsBar(); syncViewerPlayback();
+      if (state.viewerDisconnectedByLiveStop) {
+        reconnectViewerManual();
+      } else {
+        renderChannelsBar(); syncViewerPlayback();
+      }
     }
 
     function updatePowerUI() {
@@ -1236,31 +1229,13 @@
 
     function unmuteTv() { unlockAudioOnGesture(); }
 
-    function sendChat(e) {
-      e.preventDefault();
-      const nick = document.getElementById("chatNick").value.trim() || "Divák";
-      const text = document.getElementById("chatInput").value.trim();
-      if (!text) return;
-      appendChat(nick, text);
-      pubMqtt(`prismtv/${NS}/chat/${state.selectedChannel}`, { fromId: state.clientId, user: nick, text }, false, 0);
-      document.getElementById("chatInput").value = "";
-    }
-
-    function appendChat(user, text) {
-      const box = document.getElementById("chatMessages");
-      const div = document.createElement("div");
-      div.className = "chat-msg";
-      div.innerHTML = `<strong>${escapeHtml(user)}:</strong>${escapeHtml(text)}`;
-      box.appendChild(div); box.scrollTop = box.scrollHeight;
-    }
-
     function updateUIAndAutoExpire() {
       const now = Date.now();
       const vCh = state.channels.find(c => c.id === state.selectedChannel);
       const hudTimer = document.getElementById("hudTimerTag");
       const adBox = document.getElementById("adBannerOverlay");
 
-      if (state.tvPower && vCh && vCh.isLive) {
+      if (state.tvPower && vCh && vCh.isLive && !state.viewerDisconnectedByLiveStop) {
         if (vCh.activeAdSlot > 0 && vCh.adEndsAt > now) {
           hudTimer.textContent = "📢 REKLAMA";
           const ad = state.ads.find(a => a.slot === vCh.activeAdSlot);
