@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRISM TV NETWORK // Live Web Broadcast</title>
+  <script>
+    // VOLITEĽNÉ: Môžeš nechať prázdne – server zadáš priamo na webe alebo cez odkaz (?server=...)
+    window.PRISM_CLOUD_SERVER = "";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #05020c;
+      --glass: rgba(11, 7, 26, 0.78);
+      --glass-strong: rgba(14, 9, 34, 0.92);
+      --cyan: #00f7ff;
+      --magenta: #ff00d4;
+      --lime: #b8ff00;
+      --orange: #ff5500;
+      --yellow: #ffee00;
+      --violet: #8c00ff;
+      --rainbow: linear-gradient(90deg, #ff0080, #ff5e00, #ffee00, #00ff88, #00f7ff, #8c00ff, #ff00d4, #ff0080);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Space Grotesk', system-ui, sans-serif; background-color: var(--bg-dark); color: #ffffff; min-height: 100vh; overflow-x: hidden; position: relative; }
+    .abstract-bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: radial-gradient(circle at 20% 20%, #1c053d 0%, #05020c 65%); }
+    .blob { position: absolute; border-radius: 45% 55% 65% 35% / 40% 60% 35% 65%; filter: blur(88px); opacity: 0.58; animation: morphBlob 16s ease-in-out infinite alternate; pointer-events: none; }
+    .blob-1 { width: 540px; height: 540px; top: -120px; left: -100px; background: conic-gradient(from 0deg, var(--magenta), var(--orange), var(--yellow)); }
+    .blob-2 { width: 600px; height: 600px; bottom: -160px; right: -120px; background: conic-gradient(from 90deg, var(--cyan), var(--lime), var(--violet)); animation-delay: -5s; }
+    .blob-3 { width: 420px; height: 420px; top: 38%; left: 45%; background: radial-gradient(circle, var(--magenta), var(--cyan)); opacity: 0.36; animation-delay: -10s; }
+    @keyframes morphBlob {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); border-radius: 45% 55% 65% 35% / 40% 60% 35% 65%; }
+      50% { transform: translate(40px, -30px) rotate(120deg) scale(1.15); border-radius: 65% 35% 40% 60% / 55% 35% 65% 45%; }
+      100% { transform: translate(-30px, 40px) rotate(240deg) scale(0.95); border-radius: 35% 65% 55% 45% / 60% 40% 45% 55%; }
+    }
+    @keyframes rainbowFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    .rainbow-border { position: relative; background: var(--glass); backdrop-filter: blur(18px); border-radius: 22px; z-index: 1; }
+    .rainbow-border::before { content: ""; position: absolute; inset: -2px; border-radius: 24px; background: var(--rainbow); background-size: 300% 300%; animation: rainbowFlow 5s linear infinite; z-index: -1; opacity: 0.88; }
+    .rainbow-border::after { content: ""; position: absolute; inset: 0; border-radius: 22px; background: var(--glass-strong); z-index: -1; }
+    .container { max-width: 1460px; margin: 0 auto; padding: 18px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 22px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .prism-logo { width: 44px; height: 44px; border-radius: 14px; background: var(--rainbow); background-size: 300% 300%; animation: rainbowFlow 4s linear infinite; display: grid; place-items: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: #05020c; box-shadow: 0 0 25px rgba(255, 0, 212, 0.65); }
+    .brand h1 { font-family: 'Syne', sans-serif; font-size: 1.45rem; background: var(--rainbow); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: rainbowFlow 6s linear infinite; }
+    .brand small { display: block; color: #b5b0d6; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tab-btn { padding: 10px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; font-weight: 700; cursor: pointer; transition: 0.25s; font-family: 'Space Grotesk', sans-serif; }
+    .tab-btn:hover { transform: translateY(-2px); border-color: var(--cyan); box-shadow: 0 0 18px rgba(0, 247, 255, 0.35); }
+    .tab-btn.active { background: var(--rainbow); background-size: 250% 250%; animation: rainbowFlow 4s linear infinite; color: #05020c; border-color: transparent; box-shadow: 0 0 24px rgba(255, 0, 212, 0.55); }
+    .status-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); display: flex; align-items: center; gap: 7px; }
+    .pill.clickable { cursor: pointer; }
+    .pill.clickable:hover { border-color: var(--cyan); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3355; box-shadow: 0 0 10px #ff3355; }
+    .dot.ok { background: var(--lime); box-shadow: 0 0 12px var(--lime); }
+    .dot.warn { background: var(--yellow); box-shadow: 0 0 12px var(--yellow); }
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .tv-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+    @media (max-width: 1050px) { .tv-grid { grid-template-columns: 1fr; } }
+    .channels-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 780px) { .channels-bar { grid-template-columns: 1fr; } }
+    .channel-card { padding: 15px 18px; border-radius: 18px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.12); cursor: pointer; transition: 0.25s; }
+    .channel-card:hover { transform: translateY(-3px); border-color: var(--cyan); }
+    .channel-card.selected { border-color: var(--lime); background: linear-gradient(135deg, rgba(255,0,212,0.2), rgba(0,247,255,0.2)); box-shadow: 0 0 28px rgba(0, 247, 255, 0.35); }
+    .ch-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .ch-code { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 800; color: var(--cyan); }
+    .live-badge { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #aaa; }
+    .live-badge.on { background: #ff0044; color: #fff; box-shadow: 0 0 14px #ff0044; animation: pulseLive 1.4s infinite; }
+    @keyframes pulseLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    .ch-name { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 800; }
+    .ch-genre { font-size: 0.78rem; color: #c5bfe8; margin-top: 3px; }
+    .tv-screen-wrap { padding: 14px; }
+    .screen-box { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #030108; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); }
+    #tvVideo { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+    .screen-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: radial-gradient(circle at center, rgba(28, 8, 56, 0.85), rgba(4, 2, 12, 0.96)); z-index: 3; }
+    .screen-overlay.hidden { display: none; }
+    .screen-overlay h2 { font-family: 'Syne', sans-serif; font-size: clamp(1.4rem, 3vw, 2.3rem); background: var(--rainbow); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: rainbowFlow 4s linear infinite; margin-bottom: 10px; }
+    .unmute-btn { position: absolute; bottom: 54px; right: 18px; z-index: 5; padding: 10px 16px; border-radius: 12px; border: none; background: var(--lime); color: #05020c; font-weight: 800; cursor: pointer; box-shadow: 0 0 20px rgba(184, 255, 0, 0.7); display: none; }
+    .tv-hud-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 4; }
+    .hud-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; padding: 5px 11px; border-radius: 10px; background: rgba(5, 2, 15, 0.72); border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(8px); }
+    .tv-ticker-bar { margin-top: 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,0,212,0.22), rgba(0,247,255,0.22)); border: 1px solid rgba(255,255,255,0.16); padding: 9px 14px; display: flex; align-items: center; gap: 12px; overflow: hidden; }
+    .ticker-label { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 800; background: var(--magenta); color: #fff; padding: 4px 10px; border-radius: 8px; white-space: nowrap; }
+    .ticker-marquee { white-space: nowrap; overflow: hidden; flex: 1; font-weight: 600; color: #f5f2ff; }
+    .ticker-marquee span { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; }
+    @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    .chat-box { display: flex; flex-direction: column; height: 100%; min-height: 460px; padding: 16px; }
+    .chat-box h3 { font-family: 'Syne', sans-serif; margin-bottom: 10px; color: var(--cyan); }
+    .chat-messages { flex: 1; overflow-y: auto; max-height: 420px; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; margin-bottom: 12px; }
+    .chat-msg { background: rgba(255,255,255,0.06); border-left: 3px solid var(--magenta); padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; word-break: break-word; }
+    .chat-msg strong { color: var(--lime); margin-right: 6px; }
+    .chat-form { display: flex; gap: 8px; }
+    input, select { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 12px; border-radius: 11px; font-family: inherit; font-size: 0.9rem; outline: none; width: 100%; }
+    input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 247, 255, 0.3); }
+    select option { background: #100826; color: #fff; }
+    .btn { padding: 10px 16px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; font-family: 'Space Grotesk', sans-serif; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+    .btn-neon { background: var(--rainbow); background-size: 250% 250%; animation: rainbowFlow 4s linear infinite; color: #05020c; }
+    .btn-cyan { background: var(--cyan); color: #05020c; box-shadow: 0 0 16px rgba(0,247,255,0.4); }
+    .btn-lime { background: var(--lime); color: #05020c; box-shadow: 0 0 16px rgba(184,255,0,0.4); }
+    .btn-danger { background: #ff0044; color: #fff; box-shadow: 0 0 18px rgba(255,0,68,0.5); }
+    .btn-ghost { background: rgba(255,255,255,0.09); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .lock-card { max-width: 540px; margin: 36px auto; padding: 28px; text-align: center; }
+    .lock-icon { width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 20px; background: var(--rainbow); background-size: 250% 250%; animation: rainbowFlow 4s linear infinite; display: grid; place-items: center; font-size: 32px; color: #05020c; box-shadow: 0 0 28px rgba(255, 0, 212, 0.55); }
+    .lock-card h2 { font-family: 'Syne', sans-serif; margin-bottom: 8px; }
+    .lock-error { color: #ff4477; font-weight: 700; font-size: 0.88rem; margin-top: 10px; min-height: 20px; }
+    .studio-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 18px; }
+    .studio-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; margin-bottom: 22px; }
+    @media (max-width: 1050px) { .studio-grid { grid-template-columns: 1fr; } }
+    .panel { padding: 18px; }
+    .panel h2, .panel h3 { font-family: 'Syne', sans-serif; margin-bottom: 12px; }
+    .studio-canvas-wrap { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; border: 2px solid rgba(0,247,255,0.4); margin-bottom: 14px; }
+    #studioCanvas { width: 100%; height: 100%; display: block; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } }
+    .timer-box { font-family: 'JetBrains Mono', monospace; font-size: 1.55rem; font-weight: 800; text-align: center; padding: 14px; border-radius: 14px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.18); color: var(--lime); margin-bottom: 12px; }
+    .ads-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    @media (max-width: 1100px) { .ads-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) { .ads-grid { grid-template-columns: 1fr; } }
+    .ad-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 13px; display: flex; flex-direction: column; gap: 8px; }
+    .ad-preview { width: 100%; height: 110px; border-radius: 10px; background: #0c061c; object-fit: cover; border: 1px dashed rgba(255,255,255,0.22); }
+    .ad-header { display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--yellow); }
+    .notice { padding: 12px 15px; border-radius: 12px; background: rgba(0, 247, 255, 0.1); border: 1px solid rgba(0, 247, 255, 0.35); font-size: 0.86rem; line-height: 1.45; margin-bottom: 12px; }
+    .log-box { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; background: rgba(0,0,0,0.55); border-radius: 12px; padding: 12px; max-height: 180px; overflow-y: auto; color: #a9f5d0; border: 1px solid rgba(255,255,255,0.14); }
+  </style>
+</head>
+<body>
+  <div class="abstract-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="container">
+    <header class="rainbow-border">
+      <div class="brand">
+        <div class="prism-logo">TV</div>
+        <div>
+          <h1>PRISM TV NETWORK</h1>
+          <small>3 KANÁLY • ŽIVÉ VYSIELANIE BEZ OBS • ZERO ZÁZNAM</small>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('tv', this)">📺 LIVE TV</button>
+        <button class="tab-btn" onclick="switchTab('studio', this)">🔒 TV ŠTÚDIO (ADMIN)</button>
+      </nav>
+
+      <div class="status-pills">
+        <div class="pill clickable" onclick="promptWssUrl()" title="Klikni pre pripojenie servera">
+          <span id="wsDot" class="dot warn"></span>
+          <span id="wsStatusText">WSS: KLIKNI A PRIPOJ</span>
+        </div>
+        <div class="pill"><span id="powerDot" class="dot ok"></span><span id="powerText">TV: ZAPNUTÁ</span></div>
+      </div>
+    </header>
+
+    <!-- ===================== VEREJNÁ LIVE TV ===================== -->
+    <section id="view-tv" class="view-section active">
+      <div class="channels-bar" id="channelsBar"></div>
+      <div class="tv-grid">
+        <div class="rainbow-border tv-screen-wrap">
+          <div class="screen-box">
+            <video id="tvVideo" autoplay playsinline></video>
+            <div class="tv-hud-top">
+              <div class="hud-tag" id="hudChannelTag">CH 01 // HYPERGLITCH TV</div>
+              <div class="hud-tag" id="hudTimerTag">OFFLINE</div>
+              <div class="hud-tag" id="hudViewersTag">👁️ 0 divákov</div>
+            </div>
+            <button id="unmuteBtn" class="unmute-btn" onclick="unmuteTv()">🔊 ZAPNÚŤ ZVUK</button>
+            <div id="screenOverlay" class="screen-overlay">
+              <h2 id="overlayTitle">KANÁL PRÁVE NEVYSIELA</h2>
+              <p id="overlayDesc" style="color:#ccc6ec; max-width:520px; line-height:1.5;">
+                Čaká sa na pripojenie k WSS serveru alebo spustenie vysielania zo štúdia.
+              </p>
+            </div>
+          </div>
+          <div class="tv-ticker-bar">
+            <span class="ticker-label" id="tickerBadge">SPRÁVY</span>
+            <div class="ticker-marquee"><span id="tvTickerText">Vitajte v PRISM TV NETWORK! Vyberte si z 3 kanálov vyššie.</span></div>
+          </div>
+        </div>
+
+        <div class="rainbow-border chat-box">
+          <h3>⚡ LIVE CHAT KANÁLA</h3>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chatNick" placeholder="Meno" value="Divák" style="max-width:95px;" maxlength="18" />
+            <input type="text" id="chatInput" placeholder="Napíš správu do chatu..." maxlength="160" />
+            <button type="submit" class="btn btn-cyan">Poslať</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ZAHELSOVANÉ ŠTÚDIO (ADMIN) ===================== -->
+    <section id="view-studio" class="view-section">
+      <div id="studioLockScreen" class="rainbow-border lock-card">
+        <div class="lock-icon">🔐</div>
+        <h2 id="lockTitle">PRIHLÁSENIE DO TV ŠTÚDIA</h2>
+        <p id="lockSubtitle" style="color:#c8c2ea; font-size:0.9rem; margin-bottom:18px;">
+          Zadaj adresu cloud servera a prihlás sa do Admin Štúdia.
+        </p>
+
+        <form onsubmit="submitAdminAuth(event)" style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+          <div>
+            <label style="font-size:0.8rem; color:#00f7ff;">1. Cloud Server URL (vlož adresu z Cloudflare):</label>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <input type="text" id="wssUrlInput" placeholder="https://prism-tv-cloud.tvoje-meno.workers.dev" />
+              <button type="button" class="btn btn-cyan" onclick="connectFromInput()" style="white-space:nowrap;">🔌 Pripojiť</button>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem; color:#b8ff00;">2. Prihlasovacie Meno (predvolené: admin):</label>
+            <input type="text" id="studioUserInput" value="admin" placeholder="admin" required style="margin-top:4px;" />
+          </div>
+          <div>
+            <label style="font-size:0.8rem; color:#ff00d4;" id="passLabel">3. Heslo:</label>
+            <input type="password" id="studioPasswordInput" placeholder="Zadaj heslo..." required style="margin-top:4px;" />
+          </div>
+          <button type="submit" id="authSubmitBtn" class="btn btn-neon" style="width:100%; padding:13px;">🔓 PRIHLÁSIŤ SA</button>
+        </form>
+        <div id="lockError" class="lock-error"></div>
+      </div>
+
+      <div id="studioDashboard" style="display:none;">
+        <div class="rainbow-border studio-topbar">
+          <div>
+            <strong style="color:var(--lime); font-family:'Syne', sans-serif; font-size:1.1rem;">✅ ŠTÚDIO ODOMKNUTÉ (<span id="loggedUserLabel">admin</span>)</strong>
+            <div style="font-size:0.8rem; color:#bfb8e4;">Cloud SQLite Databáza & WSS Online</div>
+          </div>
+          <div class="btn-row" style="margin:0;">
+            <button class="btn btn-cyan" onclick="copyShareLink()">📋 Kopírovať odkaz pre divákov</button>
+            <button class="btn btn-ghost" onclick="testCloudHealth()">🩺 Test Servera</button>
+            <button class="btn btn-danger" onclick="lockStudio()">🔒 Odhlásiť / Zamknúť</button>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="rainbow-border panel">
+            <h2>🎛️ ŽIVÝ TV MIXÉR (BEZ OBS)</h2>
+            <div class="studio-canvas-wrap"><canvas id="studioCanvas" width="1280" height="720"></canvas></div>
+            <div class="btn-row">
+              <button class="btn btn-cyan" onclick="setSource('camera')">📷 Kamera + Mic</button>
+              <button class="btn btn-lime" onclick="setSource('screen')">🖥️ Hra / Obrazovka</button>
+              <button class="btn btn-ghost" onclick="document.getElementById('localVideoInput').click()">🎬 Video súbor</button>
+              <button class="btn btn-ghost" onclick="setSource('podcast')">🎙️ Podcast Scéna (CH3)</button>
+              <button class="btn btn-ghost" onclick="setSource('image')">🖼️ Cloud Obrázok</button>
+              <input type="file" id="localVideoInput" accept="video/*" style="display:none" onchange="loadLocalVideo(this)" />
+            </div>
+            <div class="field-grid">
+              <div>
+                <label style="font-size:0.8rem; color:#c8c2ea;">Text v bežiacej lište (Ticker):</label>
+                <input type="text" id="studioTickerInput" placeholder="YouTuberi, DJ sety, Speváci novinky..." />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button class="btn btn-cyan" style="width:100%;" onclick="updateTickerCloud()">💾 Uložiť lištu do Cloudu</button>
+              </div>
+            </div>
+            <div class="notice"><strong>Zero-VOD záruka:</strong> Vysielanie beží iba naživo v RAM. Po vypnutí alebo po 4 hodinách sa <strong>žiadny záznam neukladá</strong>.</div>
+          </div>
+
+          <div class="rainbow-border panel">
+            <h2>📡 RIADENIE VYSIELANIA & 4H LIMIT</h2>
+            <label style="font-size:0.8rem; color:#c8c2ea;">Vyber kanál na vysielanie:</label>
+            <select id="studioChannelSelect" style="margin:6px 0 12px;">
+              <option value="1">CH 01 // HYPERGLITCH TV (Herný kanál)</option>
+              <option value="2">CH 02 // CHROMAPULSE (Normálny kanál)</option>
+              <option value="3">CH 03 // VOX & VINYL (Podcast: YouTuberi, DJ, Speváci)</option>
+            </select>
+
+            <div class="timer-box" id="studioTimerDisplay">04:00:00</div>
+            <div class="btn-row">
+              <button class="btn btn-neon" style="flex:1;" onclick="startBroadcast()">🔴 SPUSTIŤ 4H LIVE VYSIELANIE</button>
+              <button class="btn btn-danger" onclick="stopBroadcast()">⏹️ STOP KANÁL</button>
+            </div>
+
+            <hr style="border-color:rgba(255,255,255,0.12); margin:14px 0;">
+            <h3>⚡ HLAVNÝ VYPÍNAČ CELEJ TELEVÍZIE</h3>
+            <div class="btn-row">
+              <button class="btn btn-danger" style="flex:1;" onclick="setMasterPower(false)">⛔ VYPNÚŤ CELÚ TV</button>
+              <button class="btn btn-lime" style="flex:1;" onclick="setMasterPower(true)">✅ ZAPNÚŤ TV</button>
+            </div>
+
+            <hr style="border-color:rgba(255,255,255,0.12); margin:14px 0;">
+            <h3>📺 AUTOMATICKÉ REKLAMY (12 SLOTOV)</h3>
+            <div class="field-grid">
+              <div>
+                <label style="font-size:0.8rem; color:#c8c2ea;">Auto-reklama každých (min):</label>
+                <input type="number" id="autoAdMinutes" min="1" max="120" value="10" />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button id="autoAdBtn" class="btn btn-ghost" style="width:100%;" onclick="toggleAutoAds()">🤖 Auto-Reklama: VYPNUTÁ</button>
+              </div>
+            </div>
+            <button class="btn btn-danger" style="width:100%; margin-bottom:12px;" onclick="stopActiveAd()">⏭️ Ukončiť aktuálnu reklamu hneď</button>
+            <h3>📟 WSS TELEMETRIA</h3>
+            <div class="log-box" id="wssLogBox"></div>
+          </div>
+        </div>
+
+        <div class="rainbow-border panel">
+          <h2>📢 12 TV REKLÁM (CLOUD DATABÁZA & NAHRÁVANIE OBRÁZKOV)</h2>
+          <div class="ads-grid" id="adsGrid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <video id="srcVideo" autoplay playsinline muted style="display:none;"></video>
+  <video id="srcFileVideo" loop playsinline style="display:none;"></video>
+  <img id="srcCloudImg" crossorigin="anonymous" style="display:none;" />
+  <img id="adRenderImg" crossorigin="anonymous" style="display:none;" />
+
+  <script>
+    const CHANNELS_FALLBACK = [
+      { id: 1, code: "CH 01", name: "HYPERGLITCH TV", genre: "HERNÝ KANÁL • LIVE GAMEPLAY & ESPORT", isLive: false, startedAt: 0, endsAt: 0, ticker: "HYPERGLITCH TV: Live herné streamy, turnaje a speedruny bez OBS!", activeAdSlot: 0, adEndsAt: 0 },
+      { id: 2, code: "CH 02", name: "CHROMAPULSE", genre: "NORMÁLNY KANÁL • ZÁBAVA, VLOGY & MIX", isLive: false, startedAt: 0, endsAt: 0, ticker: "CHROMAPULSE: Denné vysielanie, chill zóna, hudba a lifestyle.", activeAdSlot: 0, adEndsAt: 0 },
+      { id: 3, code: "CH 03", name: "VOX & VINYL", genre: "PODCAST • YOUTUBERI, DJ & SPEVÁCI SPRÁVY", isLive: false, startedAt: 0, endsAt: 0, ticker: "VOX & VINYL PODCAST: Horúce správy o YouTuberoch, nové DJ sety a novinky spevákov!", activeAdSlot: 0, adEndsAt: 0 }
+    ];
+    const ADS_FALLBACK = Array.from({ length: 12 }, (_, i) => ({
+      slot: i + 1, title: `TV Reklama #${i + 1}`, brand: "PRISM PARTNER", imageUrl: "", durationSec: 15, enabled: true
+    }));
+
+    const state = {
+      ws: null, activeWssUrl: "",
+      clientId: "cl_" + Math.random().toString(36).slice(2, 10),
+      connected: false, hasAdmin: true, studioUnlocked: false,
+      verifiedUser: "", verifiedPass: "", pendingAuth: null,
+      serverOffsetMs: 0, tvPower: true,
+      selectedChannel: 1, broadcastingChannel: 0,
+      channels: structuredClone(CHANNELS_FALLBACK),
+      ads: structuredClone(ADS_FALLBACK),
+      viewers: { 1: 0, 2: 0, 3: 0 },
+      autoAdsEnabled: false, autoAdTimer: null, autoAdIndex: 0
+    };
+
+    let viewerPc = null, viewerRemoteId = null, viewerIceQueue = [];
+    const broadcasterPeers = new Map();
+    let audioCtx = null, audioDest = null, activeMediaStream = null, activeAudioNodes = [];
+    let fileAudioSourceNode = null, currentSourceMode = "podcast", localOutStream = null;
+    let mixerInterval = null, analyser = null, freqData = null;
+
+    function normalizeWssUrl(raw) {
+      let u = String(raw || "").trim();
+      if (!u) return "";
+      if (u.startsWith("https://")) u = "wss://" + u.slice(8);
+      else if (u.startsWith("http://")) u = "ws://" + u.slice(7);
+      else if (!u.startsWith("wss://") && !u.startsWith("ws://")) u = "wss://" + u;
+      try {
+        const p = new URL(u);
+        if (p.pathname === "/" || p.pathname === "") p.pathname = "/ws";
+        return p.toString();
+      } catch { return u; }
+    }
+
+    function getHttpBaseFromWss(wssUrl) {
+      const norm = normalizeWssUrl(wssUrl);
+      try {
+        const u = new URL(norm);
+        u.protocol = u.protocol === "ws:" ? "http:" : "https:";
+        u.pathname = ""; u.search = "";
+        return u.toString().replace(/\/$/, "");
+      } catch {
+        return norm.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/ws\/?$/, "");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const urlParam = new URLSearchParams(window.location.search).get("server");
+      const raw = urlParam || window.PRISM_CLOUD_SERVER || localStorage.getItem("prism_wss_url") || "";
+      const norm = normalizeWssUrl(raw);
+      if (norm) {
+        localStorage.setItem("prism_wss_url", norm);
+        document.getElementById("wssUrlInput").value = norm;
+        connectWss(norm);
+      } else {
+        updateWsPill("warn", "WSS: KLIKNI A PRIPOJ");
+      }
+      renderChannelsBar();
+      setInterval(updateTimersUI, 500);
+    });
+
+    function connectFromInput() {
+      const raw = document.getElementById("wssUrlInput").value.trim();
+      if (!raw) return alert("Zadaj adresu Cloudflare servera.");
+      const norm = normalizeWssUrl(raw);
+      document.getElementById("wssUrlInput").value = norm;
+      localStorage.setItem("prism_wss_url", norm);
+      connectWss(norm);
+    }
+
+    function promptWssUrl() {
+      const entered = prompt("Vlož adresu svojho Cloudflare servera (napr. https://prism-tv-cloud.meno.workers.dev):", document.getElementById("wssUrlInput").value || "");
+      if (!entered) return;
+      const norm = normalizeWssUrl(entered);
+      localStorage.setItem("prism_wss_url", norm);
+      document.getElementById("wssUrlInput").value = norm;
+      connectWss(norm);
+    }
+
+    function copyShareLink() {
+      const base = getHttpBaseFromWss(state.activeWssUrl || document.getElementById("wssUrlInput").value);
+      const link = `${window.location.origin}${window.location.pathname}?server=${encodeURIComponent(base)}`;
+      navigator.clipboard?.writeText(link).then(() => {
+        alert("Odkaz skopírovaný! Pošli ho divákom – pripojí ich automaticky:\n\n" + link);
+      }).catch(() => prompt("Skopíruj tento odkaz pre divákov:", link));
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function logWss(msg) {
+      const box = document.getElementById("wssLogBox");
+      if (!box) return;
+      box.innerHTML = `<div>[${new Date().toLocaleTimeString("sk-SK")}] ${escapeHtml(msg)}</div>` + box.innerHTML;
+    }
+
+    function getIceServers() {
+      return { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
+    }
+
+    function syncLockScreenMode() {
+      const title = document.getElementById("lockTitle");
+      const sub = document.getElementById("lockSubtitle");
+      const btn = document.getElementById("authSubmitBtn");
+      const passLbl = document.getElementById("passLabel");
+
+      if (!state.connected) {
+        title.textContent = "PRIPOJENIE & VSTUP DO ŠTÚDIA";
+        sub.textContent = "Najprv vlož adresu cloud servera a klikni na Pripojiť.";
+        btn.textContent = "🔓 PRIPOJIŤ A VSTÚPIŤ";
+        return;
+      }
+
+      if (!state.hasAdmin) {
+        title.textContent = "🆕 PRVÉ NASTAVENIE ADMIN ÚČTU";
+        sub.textContent = "Vytvor si meno (napr. admin) a svoje tajné heslo priamo na webe. Uloží sa bezpečne do Cloud databázy.";
+        passLbl.textContent = "3. Zvoľ si nové Heslo (min. 4 znaky):";
+        btn.textContent = "💾 VYTVORIŤ ADMIN ÚČET V CLOUDE";
+      } else {
+        title.textContent = "🔐 PRIHLÁSENIE DO TV ŠTÚDIA";
+        sub.textContent = "Zadaj svoje meno (napr. admin) a heslo uložené v Cloude.";
+        passLbl.textContent = "3. Tvoje Heslo:";
+        btn.textContent = "🔓 PRIHLÁSIŤ SA DO ŠTÚDIA";
+      }
+    }
+
+    function submitAdminAuth(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("lockError");
+      errEl.textContent = "";
+
+      const rawUrl = document.getElementById("wssUrlInput").value.trim();
+      const wssUrl = normalizeWssUrl(rawUrl);
+      const username = document.getElementById("studioUserInput").value.trim();
+      const password = document.getElementById("studioPasswordInput").value;
+
+      if (!wssUrl) { errEl.textContent = "❌ Zadaj Cloud Server URL!"; return; }
+      localStorage.setItem("prism_wss_url", wssUrl);
+      state.pendingAuth = { username, password };
+
+      const sendAuth = () => {
+        const type = state.hasAdmin ? "AUTH_STUDIO" : "SETUP_ADMIN";
+        sendWs({ type, username, password });
+      };
+
+      if (!state.connected || state.activeWssUrl !== wssUrl) {
+        connectWss(wssUrl, sendAuth);
+      } else {
+        sendAuth();
+      }
+    }
+
+    function lockStudio() {
+      state.studioUnlocked = false;
+      state.verifiedUser = ""; state.verifiedPass = ""; state.pendingAuth = null;
+      document.getElementById("studioPasswordInput").value = "";
+      document.getElementById("studioDashboard").style.display = "none";
+      document.getElementById("studioLockScreen").style.display = "block";
+      if (state.broadcastingChannel) stopBroadcast();
+    }
+
+    function connectWss(rawUrl, onConnectedCallback) {
+      const url = normalizeWssUrl(rawUrl);
+      if (!url) return;
+      if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch {} }
+
+      state.activeWssUrl = url;
+      const sep = url.includes("?") ? "&" : "?";
+      const fullUrl = `${url}${sep}clientId=${encodeURIComponent(state.clientId)}`;
+      updateWsPill("warn", "WSS: PRIPÁJAM...");
+
+      let ws;
+      try { ws = new WebSocket(fullUrl); }
+      catch (err) {
+        updateWsPill("err", "WSS: ZLÁ URL");
+        document.getElementById("lockError").textContent = "❌ Neplatná URL: " + err.message;
+        return;
+      }
+      state.ws = ws;
+
+      ws.onopen = () => {
+        state.connected = true;
+        updateWsPill("ok", "WSS: ONLINE");
+        document.getElementById("lockError").textContent = "";
+        logWss("Pripojené k " + url);
+        sendWs({ type: "WATCH_CHANNEL", channelId: state.selectedChannel });
+        if (typeof onConnectedCallback === "function") {
+          setTimeout(onConnectedCallback, 150);
+        }
+      };
+
+      ws.onmessage = async (ev) => {
+        try { await handleWsMessage(JSON.parse(ev.data)); }
+        catch (err) { logWss("Chyba správy: " + err.message); }
+      };
+
+      ws.onclose = (ev) => {
+        state.connected = false;
+        updateWsPill("err", "WSS: ODPOJENÉ");
+        syncLockScreenMode();
+        if (state.pendingAuth) {
+          document.getElementById("lockError").textContent = `❌ Server neprijal spojenie (kód ${ev.code}). Skontroluj nasadenie servera.`;
+          state.pendingAuth = null;
+        }
+        setTimeout(() => {
+          const cur = normalizeWssUrl(window.PRISM_CLOUD_SERVER || localStorage.getItem("prism_wss_url") || "");
+          if (cur && state.ws === ws) connectWss(cur);
+        }, 4000);
+      };
+
+      ws.onerror = () => {
+        updateWsPill("err", "WSS: CHYBA");
+        document.getElementById("lockError").textContent = "❌ Nedá sa spojiť so serverom " + url;
+      };
+    }
+
+    function sendWs(payload) {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(JSON.stringify(payload));
+    }
+
+    function adminCreds() {
+      return { username: state.verifiedUser, password: state.verifiedPass };
+    }
+
+    function updateWsPill(mode, text) {
+      const dot = document.getElementById("wsDot");
+      dot.className = "dot" + (mode === "ok" ? " ok" : mode === "warn" ? " warn" : "");
+      document.getElementById("wsStatusText").textContent = text;
+    }
+
+    async function testCloudHealth() {
+      const raw = document.getElementById("wssUrlInput").value.trim() || state.activeWssUrl;
+      if (!raw) return alert("Najprv zadaj URL adresu servera.");
+      const healthUrl = getHttpBaseFromWss(raw) + "/health";
+      try {
+        const res = await fetch(healthUrl);
+        alert(`Server ONLINE (${healthUrl}):\n\n` + await res.text());
+      } catch (e) {
+        alert(`Chyba spojenia s ${healthUrl}:\n${e.message}`);
+      }
+    }
+
+    async function handleWsMessage(msg) {
+      if (msg.type === "AUTH_RESULT") {
+        if (msg.ok && state.pendingAuth) {
+          state.studioUnlocked = true;
+          state.verifiedUser = state.pendingAuth.username;
+          state.verifiedPass = state.pendingAuth.password;
+          state.pendingAuth = null;
+          document.getElementById("loggedUserLabel").textContent = state.verifiedUser;
+          document.getElementById("lockError").textContent = "";
+          document.getElementById("studioLockScreen").style.display = "none";
+          document.getElementById("studioDashboard").style.display = "block";
+          if (!mixerInterval) initStudioCanvasLoop();
+          renderAdsGrid();
+          logWss("Admin prihlásený: " + state.verifiedUser);
+        } else {
+          state.pendingAuth = null;
+          document.getElementById("lockError").textContent = msg.message || "❌ Nesprávne meno alebo heslo!";
+          document.getElementById("studioPasswordInput").value = "";
+        }
+        return;
+      }
+
+      if (msg.type === "SYNC_STATE") {
+        if (msg.serverNow) state.serverOffsetMs = msg.serverNow - Date.now();
+        state.tvPower = Boolean(msg.tvPower);
+        if (typeof msg.hasAdmin === "boolean") state.hasAdmin = msg.hasAdmin;
+        if (Array.isArray(msg.channels)) state.channels = msg.channels;
+        if (Array.isArray(msg.ads)) state.ads = msg.ads;
+        if (msg.viewers) state.viewers = msg.viewers;
+
+        syncLockScreenMode();
+
+        if (state.broadcastingChannel) {
+          const myCh = state.channels.find(c => c.id === state.broadcastingChannel);
+          if (!state.tvPower || !myCh || !myCh.isLive) {
+            cleanupLocalBroadcastOnly();
+            logWss("Vysielanie ukončené (4h limit / vypnutie TV). Záznam nebol uložený.");
+          }
+        }
+        renderChannelsBar();
+        if (state.studioUnlocked) {
+          const grid = document.getElementById("adsGrid");
+          if (grid && !grid.contains(document.activeElement)) renderAdsGrid();
+        }
+        updatePowerUI();
+        updateTvOverlayAndTicker();
+        return;
+      }
+
+      if (msg.type === "CHAT_MSG") {
+        if (msg.channelId === state.selectedChannel) appendChat(msg.user, msg.text);
+        return;
+      }
+      if (msg.type === "ERROR") { alert("Server: " + msg.message); return; }
+      if (msg.type === "VIEWER_JOIN" && msg.channelId === state.broadcastingChannel) { await createBroadcasterPeer(msg.viewerId, msg.channelId); return; }
+      if (msg.type === "VIEWER_LEFT") { closeBroadcasterPeer(msg.viewerId); return; }
+      if (msg.type === "RTC_OFFER" && msg.channelId === state.selectedChannel) { await handleViewerOffer(msg); return; }
+
+      if (msg.type === "RTC_ANSWER" && msg.channelId === state.broadcastingChannel) {
+        const entry = broadcasterPeers.get(msg.fromId);
+        if (entry?.pc) {
+          await entry.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          for (const c of entry.iceQueue) await entry.pc.addIceCandidate(c);
+          entry.iceQueue = [];
+        }
+        return;
+      }
+
+      if (msg.type === "RTC_ICE") {
+        const cand = new RTCIceCandidate(msg.candidate);
+        if (msg.channelId === state.broadcastingChannel && broadcasterPeers.has(msg.fromId)) {
+          const entry = broadcasterPeers.get(msg.fromId);
+          if (entry.pc.remoteDescription) await entry.pc.addIceCandidate(cand);
+          else entry.iceQueue.push(cand);
+        } else if (msg.channelId === state.selectedChannel && viewerPc) {
+          if (viewerPc.remoteDescription) await viewerPc.addIceCandidate(cand);
+          else viewerIceQueue.push(cand);
+        }
+      }
+    }
+
+    function renderChannelsBar() {
+      document.getElementById("channelsBar").innerHTML = state.channels.map(ch => {
+        const isSel = ch.id === state.selectedChannel;
+        const live = state.tvPower && ch.isLive;
+        return `
+          <div class="channel-card ${isSel ? "selected" : ""}" onclick="selectChannel(${ch.id})">
+            <div class="ch-top">
+              <span class="ch-code">${escapeHtml(ch.code)} • 👁️ ${state.viewers[ch.id] || 0}</span>
+              <span class="live-badge ${live ? "on" : ""}">${live ? "● LIVE" : "OFFLINE"}</span>
+            </div>
+            <div class="ch-name">${escapeHtml(ch.name)}</div>
+            <div class="ch-genre">${escapeHtml(ch.genre)}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function selectChannel(channelId) {
+      if (state.selectedChannel === channelId) return;
+      state.selectedChannel = channelId;
+      closeViewerPeer();
+      document.getElementById("chatMessages").innerHTML = "";
+      renderChannelsBar();
+      updateTvOverlayAndTicker();
+      sendWs({ type: "WATCH_CHANNEL", channelId });
+    }
+
+    function updatePowerUI() {
+      const dot = document.getElementById("powerDot"), txt = document.getElementById("powerText");
+      if (state.tvPower) { dot.className = "dot ok"; txt.textContent = "TV: ZAPNUTÁ"; }
+      else { dot.className = "dot"; txt.textContent = "TV: VYPNUTÁ"; closeViewerPeer(); }
+    }
+
+    function updateTvOverlayAndTicker() {
+      const ch = state.channels.find(c => c.id === state.selectedChannel) || state.channels[0];
+      document.getElementById("hudChannelTag").textContent = `${ch.code} // ${ch.name}`;
+      document.getElementById("hudViewersTag").textContent = `👁️ ${state.viewers[ch.id] || 0} divákov`;
+      document.getElementById("tvTickerText").textContent = ch.ticker;
+      document.getElementById("tickerBadge").textContent = ch.id === 3 ? "PODCAST SPRÁVY" : "LIVE INFO";
+
+      const overlay = document.getElementById("screenOverlay"), title = document.getElementById("overlayTitle"), desc = document.getElementById("overlayDesc");
+      if (!state.tvPower) {
+        overlay.classList.remove("hidden"); title.textContent = "TELEVÍZIA JE VYPNUTÁ";
+        desc.textContent = "Prevádzkovateľ dočasne vypol celé vysielanie PRISM TV NETWORK."; return;
+      }
+      if (!ch.isLive) {
+        overlay.classList.remove("hidden"); title.textContent = `${ch.name} JE MOMENTÁLNE OFFLINE`;
+        desc.textContent = state.connected ? "Kanál práve nevysiela. Keď sa spustí vysielanie, obraz nabehne automaticky." : "Pripoj WSS server kliknutím na odznak vpravo hore.";
+        closeViewerPeer();
+      } else {
+        const v = document.getElementById("tvVideo");
+        if (v.srcObject) overlay.classList.add("hidden");
+        else { overlay.classList.remove("hidden"); title.textContent = "PRIPÁJAM ŽIVÝ SIGNÁL..."; desc.textContent = "Naväzujem živé spojenie zo štúdia."; }
+      }
+    }
+
+    function sendChat(e) {
+      e.preventDefault();
+      const nick = document.getElementById("chatNick").value.trim() || "Divák";
+      const text = document.getElementById("chatInput").value.trim();
+      if (!text) return;
+      sendWs({ type: "CHAT_MSG", channelId: state.selectedChannel, user: nick, text });
+      document.getElementById("chatInput").value = "";
+    }
+
+    function appendChat(user, text) {
+      const box = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      div.className = "chat-msg";
+      div.innerHTML = `<strong>${escapeHtml(user)}:</strong>${escapeHtml(text)}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function unmuteTv() {
+      const v = document.getElementById("tvVideo");
+      v.muted = false; v.play().catch(() => {});
+      document.getElementById("unmuteBtn").style.display = "none";
+    }
+
+    async function handleViewerOffer(msg) {
+      closeViewerPeer();
+      viewerRemoteId = msg.fromId; viewerIceQueue = [];
+      viewerPc = new RTCPeerConnection(getIceServers());
+      viewerPc.ontrack = (ev) => {
+        const v = document.getElementById("tvVideo");
+        v.srcObject = ev.streams[0];
+        document.getElementById("screenOverlay").classList.add("hidden");
+        v.play().catch(() => { v.muted = true; v.play().catch(() => {}); document.getElementById("unmuteBtn").style.display = "block"; });
+      };
+      viewerPc.onicecandidate = (ev) => {
+        if (ev.candidate) sendWs({ type: "RTC_ICE", targetId: viewerRemoteId, channelId: msg.channelId, candidate: ev.candidate });
+      };
+      await viewerPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      for (const c of viewerIceQueue) await viewerPc.addIceCandidate(c);
+      viewerIceQueue = [];
+      const answer = await viewerPc.createAnswer();
+      await viewerPc.setLocalDescription(answer);
+      sendWs({ type: "RTC_ANSWER", targetId: viewerRemoteId, channelId: msg.channelId, sdp: viewerPc.localDescription });
+    }
+
+    function closeViewerPeer() {
+      if (viewerPc) { viewerPc.close(); viewerPc = null; }
+      const v = document.getElementById("tvVideo");
+      if (v) v.srcObject = null;
+      document.getElementById("unmuteBtn").style.display = "none";
+    }
+
+    async function createBroadcasterPeer(viewerId, channelId) {
+      if (!localOutStream) return;
+      closeBroadcasterPeer(viewerId);
+      const pc = new RTCPeerConnection(getIceServers());
+      broadcasterPeers.set(viewerId, { pc, iceQueue: [] });
+      localOutStream.getTracks().forEach(t => pc.addTrack(t, localOutStream));
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate) sendWs({ type: "RTC_ICE", targetId: viewerId, channelId, candidate: ev.candidate });
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendWs({ type: "RTC_OFFER", targetId: viewerId, channelId, sdp: pc.localDescription });
+    }
+
+    function closeBroadcasterPeer(viewerId) {
+      const entry = broadcasterPeers.get(viewerId);
+      if (entry) { entry.pc.close(); broadcasterPeers.delete(viewerId); }
+    }
+
+    function ensureAudioEngine() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioDest = audioCtx.createMediaStreamDestination();
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 128;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        const osc = audioCtx.createOscillator(), zeroGain = audioCtx.createGain();
+        zeroGain.gain.value = 0.00001; osc.connect(zeroGain).connect(audioDest); osc.start();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function clearSourceMedia() {
+      if (activeMediaStream) { activeMediaStream.getTracks().forEach(t => t.stop()); activeMediaStream = null; }
+      activeAudioNodes.forEach(n => { try { n.disconnect(); } catch {} }); activeAudioNodes = [];
+      if (fileAudioSourceNode) { try { fileAudioSourceNode.disconnect(); } catch {} }
+      document.getElementById("srcVideo").srcObject = null;
+      document.getElementById("srcFileVideo").pause();
+    }
+
+    function connectStreamAudio(stream) {
+      ensureAudioEngine();
+      if (stream && stream.getAudioTracks().length > 0) {
+        const src = audioCtx.createMediaStreamSource(stream);
+        src.connect(analyser); src.connect(audioDest);
+        activeAudioNodes.push(src);
+      }
+    }
+
+    async function setSource(mode) {
+      ensureAudioEngine(); clearSourceMedia(); currentSourceMode = mode;
+      try {
+        if (mode === "camera") {
+          activeMediaStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: true });
+          document.getElementById("srcVideo").srcObject = activeMediaStream; connectStreamAudio(activeMediaStream);
+        } else if (mode === "screen") {
+          activeMediaStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+          try { const mic = await navigator.mediaDevices.getUserMedia({ audio: true }); mic.getAudioTracks().forEach(t => activeMediaStream.addTrack(t)); } catch {}
+          document.getElementById("srcVideo").srcObject = activeMediaStream; connectStreamAudio(activeMediaStream);
+        } else if (mode === "podcast") {
+          try { activeMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true }); connectStreamAudio(activeMediaStream); } catch {}
+        } else if (mode === "image") {
+          const url = prompt("Zadaj URL obrázka z Cloudu:", state.ads[0]?.imageUrl || "");
+          if (url) document.getElementById("srcCloudImg").src = url;
+        }
+      } catch (err) { alert("Nepodarilo sa spustiť zdroj: " + err.message); }
+    }
+
+    function loadLocalVideo(input) {
+      const file = input.files?.[0]; if (!file) return;
+      ensureAudioEngine(); clearSourceMedia(); currentSourceMode = "file";
+      const fv = document.getElementById("srcFileVideo");
+      fv.src = URL.createObjectURL(file); fv.play();
+      if (!fileAudioSourceNode) fileAudioSourceNode = audioCtx.createMediaElementSource(fv);
+      fileAudioSourceNode.connect(analyser); fileAudioSourceNode.connect(audioDest);
+    }
+
+    function initStudioCanvasLoop() {
+      const canvas = document.getElementById("studioCanvas"), ctx = canvas.getContext("2d");
+      let hue = 0;
+      mixerInterval = setInterval(() => {
+        hue = (hue + 1.5) % 360;
+        const chId = Number(document.getElementById("studioChannelSelect").value);
+        const ch = state.channels.find(c => c.id === chId) || state.channels[0];
+        const now = Date.now() + state.serverOffsetMs;
+        const activeAd = ch.activeAdSlot > 0 && ch.adEndsAt > now ? state.ads.find(a => a.slot === ch.activeAdSlot) : null;
+        if (activeAd) drawAdFrame(ctx, canvas, activeAd, ch.adEndsAt - now, hue);
+        else drawProgramFrame(ctx, canvas, ch, hue);
+        drawTvOverlays(ctx, canvas, ch, now, hue, Boolean(activeAd));
+      }, 1000 / 30);
+    }
+
+    function drawProgramFrame(ctx, canvas, ch, hue) {
+      const w = canvas.width, h = canvas.height;
+      const sv = document.getElementById("srcVideo"), fv = document.getElementById("srcFileVideo"), img = document.getElementById("srcCloudImg");
+      if ((currentSourceMode === "camera" || currentSourceMode === "screen") && sv.readyState >= 2) ctx.drawImage(sv, 0, 0, w, h);
+      else if (currentSourceMode === "file" && fv.readyState >= 2) ctx.drawImage(fv, 0, 0, w, h);
+      else if (currentSourceMode === "image" && img.complete && img.naturalWidth > 0) ctx.drawImage(img, 0, 0, w, h);
+      else {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, `hsl(${hue}, 95%, 18%)`); grad.addColorStop(0.5, `hsl(${(hue + 90) % 360}, 95%, 14%)`); grad.addColorStop(1, `hsl(${(hue + 180) % 360}, 95%, 18%)`);
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+        if (analyser && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          const bars = 40, bw = (w - 200) / bars;
+          for (let i = 0; i < bars; i++) {
+            const bh = Math.max(16, ((freqData[i % freqData.length] || 18) / 255) * 260);
+            ctx.fillStyle = `hsl(${(hue + i * 9) % 360}, 100%, 60%)`;
+            ctx.fillRect(100 + i * bw, h / 2 + 120 - bh, bw - 6, bh);
+          }
+        }
+        ctx.fillStyle = "#ffffff"; ctx.font = "800 54px Syne, sans-serif"; ctx.textAlign = "center"; ctx.fillText(ch.name, w / 2, h / 2 - 40);
+        ctx.font = "600 24px Space Grotesk, sans-serif"; ctx.fillStyle = "#00f7ff"; ctx.fillText(ch.genre, w / 2, h / 2 + 6);
+      }
+    }
+
+    function drawAdFrame(ctx, canvas, ad, remainingMs, hue) {
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "#070214"; ctx.fillRect(0, 0, w, h);
+      const adImg = document.getElementById("adRenderImg");
+      if (ad.imageUrl && adImg.src !== ad.imageUrl) adImg.src = ad.imageUrl;
+      if (ad.imageUrl && adImg.complete && adImg.naturalWidth > 0) ctx.drawImage(adImg, 0, 0, w, h);
+      else {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, `hsl(${hue}, 100%, 40%)`); g.addColorStop(1, `hsl(${(hue + 140) % 360}, 100%, 35%)`);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }
+      ctx.fillStyle = "rgba(5, 2, 15, 0.82)"; ctx.fillRect(40, h - 180, w - 80, 100);
+      ctx.fillStyle = "#ffee00"; ctx.font = "800 34px Syne, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(`${ad.brand} • ${ad.title}`, 70, h - 122);
+      ctx.fillStyle = "#ff00d4"; ctx.fillRect(w - 260, 26, 224, 48);
+      ctx.fillStyle = "#fff"; ctx.font = "800 22px JetBrains Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText(`REKLAMA • ${Math.max(1, Math.ceil(remainingMs / 1000))}s`, w - 148, 58);
+    }
+
+    function drawTvOverlays(ctx, canvas, ch, now, hue, isAd) {
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "rgba(5,2,15,0.75)"; ctx.fillRect(28, 24, 340, 48);
+      ctx.fillStyle = ch.isLive ? "#ff0044" : "#888"; ctx.beginPath(); ctx.arc(54, 48, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "800 20px JetBrains Mono, monospace"; ctx.textAlign = "left";
+      ctx.fillText(`${ch.isLive ? "LIVE" : "READY"} • ${ch.name}`, 74, 55);
+      if (!isAd && ch.isLive && ch.endsAt > now) {
+        ctx.fillStyle = "rgba(5,2,15,0.75)"; ctx.fillRect(w - 220, 24, 190, 48);
+        ctx.fillStyle = "#b8ff00"; ctx.font = "800 20px JetBrains Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText(`⏱ ${formatDuration(ch.endsAt - now)}`, w - 125, 55);
+      }
+      ctx.fillStyle = "rgba(7, 3, 20, 0.86)"; ctx.fillRect(0, h - 54, w, 54);
+      ctx.fillStyle = `hsl(${hue}, 100%, 55%)`; ctx.fillRect(0, h - 54, 175, 54);
+      ctx.fillStyle = "#05020c"; ctx.font = "800 20px JetBrains Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText(ch.id === 3 ? "PODCAST NEWS" : ch.code, 87, h - 20);
+      ctx.fillStyle = "#ffffff"; ctx.font = "600 21px Space Grotesk, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(ch.ticker.slice(0, 95), 192, h - 20);
+    }
+
+    function startBroadcast() {
+      if (!state.studioUnlocked) return;
+      if (!state.tvPower) return alert("TV je vypnutá! Najprv klikni na ZAPNÚŤ TV.");
+      ensureAudioEngine();
+      const canvas = document.getElementById("studioCanvas");
+      localOutStream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...audioDest.stream.getAudioTracks()]);
+      const chId = Number(document.getElementById("studioChannelSelect").value);
+      state.broadcastingChannel = chId;
+      sendWs({ type: "START_BROADCAST", ...adminCreds(), channelId: chId });
+      logWss(`Spustené 4H LIVE vysielanie na CH 0${chId}. Záznam sa neukladá.`);
+    }
+
+    function stopBroadcast() {
+      const chId = state.broadcastingChannel || Number(document.getElementById("studioChannelSelect").value);
+      sendWs({ type: "STOP_BROADCAST", ...adminCreds(), channelId: chId });
+      cleanupLocalBroadcastOnly();
+      logWss(`Vysielanie CH 0${chId} zastavené. Záznam nebol uložený.`);
+    }
+
+    function cleanupLocalBroadcastOnly() {
+      state.broadcastingChannel = 0;
+      for (const id of broadcasterPeers.keys()) closeBroadcasterPeer(id);
+      if (localOutStream) { localOutStream.getTracks().forEach(t => t.stop()); localOutStream = null; }
+    }
+
+    function setMasterPower(power) {
+      sendWs({ type: "MASTER_POWER", ...adminCreds(), power });
+      if (!power) cleanupLocalBroadcastOnly();
+    }
+
+    function updateTickerCloud() {
+      const chId = Number(document.getElementById("studioChannelSelect").value);
+      const ticker = document.getElementById("studioTickerInput").value.trim();
+      if (!ticker) return alert("Zadaj text do lišty.");
+      sendWs({ type: "UPDATE_TICKER", ...adminCreds(), channelId: chId, ticker });
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      return [Math.floor(totalSec / 3600), Math.floor((totalSec % 3600) / 60), totalSec % 60].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    function updateTimersUI() {
+      const now = Date.now() + state.serverOffsetMs;
+      if (state.studioUnlocked) {
+        const studioChId = state.broadcastingChannel || Number(document.getElementById("studioChannelSelect").value);
+        const sCh = state.channels.find(c => c.id === studioChId);
+        const studioEl = document.getElementById("studioTimerDisplay");
+        if (sCh && sCh.isLive && sCh.endsAt > now) {
+          studioEl.textContent = "LIVE // " + formatDuration(sCh.endsAt - now); studioEl.style.color = "#ff00d4";
+        } else {
+          studioEl.textContent = "04:00:00 (PRIPRAVENÉ)"; studioEl.style.color = "#b8ff00";
+        }
+      }
+      const vCh = state.channels.find(c => c.id === state.selectedChannel);
+      const hudTimer = document.getElementById("hudTimerTag");
+      if (state.tvPower && vCh && vCh.isLive && vCh.endsAt > now) {
+        hudTimer.textContent = (vCh.activeAdSlot > 0 && vCh.adEndsAt > now)
+          ? `📢 REKLAMA (${Math.ceil((vCh.adEndsAt - now) / 1000)}s)`
+          : `🔴 LIVE • ${formatDuration(vCh.endsAt - now)}`;
+      } else hudTimer.textContent = "OFFLINE";
+    }
+
+    function renderAdsGrid() {
+      document.getElementById("adsGrid").innerHTML = state.ads.map(ad => `
+        <div class="ad-card">
+          <div class="ad-header">
+            <span>REKLAMA #${ad.slot}</span>
+            <label style="display:flex;align-items:center;gap:5px;color:#fff;">
+              <input type="checkbox" id="adEn_${ad.slot}" ${ad.enabled ? "checked" : ""} style="width:auto;" /> Aktívna
+            </label>
+          </div>
+          <img class="ad-preview" src="${ad.imageUrl || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22110%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23120829%22/><text x=%2250%25%22 y=%2255%25%22 fill=%22%2300f7ff%22 font-family=%22monospace%22 font-size=%2214%22 text-anchor=%22middle%22>Žiadny obrázok</text></svg>'}" />
+          <input type="text" id="adBrand_${ad.slot}" value="${escapeHtml(ad.brand)}" placeholder="Značka" />
+          <input type="text" id="adTitle_${ad.slot}" value="${escapeHtml(ad.title)}" placeholder="Názov reklamy" />
+          <input type="text" id="adImg_${ad.slot}" value="${escapeHtml(ad.imageUrl)}" placeholder="URL obrázka z Cloudu" />
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="number" id="adDur_${ad.slot}" value="${ad.durationSec}" min="5" max="120" style="max-width:78px;" />
+            <label class="btn btn-ghost" style="flex:1; font-size:0.78rem; padding:8px;">
+              ☁️ Nahrať Obrázok
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadAdImage(${ad.slot}, this)" />
+            </label>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-cyan" style="flex:1; padding:8px;" onclick="saveAd(${ad.slot})">💾 Uložiť</button>
+            <button class="btn btn-lime" style="flex:1; padding:8px;" onclick="triggerAd(${ad.slot})">📺 Vysielať</button>
+          </div>
+        </div>`).join("");
+    }
+
+    async function uploadAdImage(slot, input) {
+      const file = input.files?.[0]; if (!file) return;
+      const wssUrl = document.getElementById("wssUrlInput").value.trim() || state.activeWssUrl;
+      const form = new FormData(); form.append("file", file);
+      try {
+        const res = await fetch(getHttpBaseFromWss(wssUrl) + "/api/upload", {
+          method: "POST",
+          headers: { "X-Admin-User": state.verifiedUser, "X-Admin-Pass": state.verifiedPass },
+          body: form
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Upload zlyhal");
+        document.getElementById(`adImg_${slot}`).value = data.url; saveAd(slot);
+        logWss(`Obrázok Reklamy #${slot} nahraný do Cloudu.`);
+      } catch (err) { alert("Chyba nahrávania: " + err.message); }
+    }
+
+    function saveAd(slot) {
+      sendWs({
+        type: "SAVE_AD", ...adminCreds(), slot,
+        brand: document.getElementById(`adBrand_${slot}`).value.trim(),
+        title: document.getElementById(`adTitle_${slot}`).value.trim(),
+        imageUrl: document.getElementById(`adImg_${slot}`).value.trim(),
+        durationSec: Number(document.getElementById(`adDur_${slot}`).value) || 15,
+        enabled: document.getElementById(`adEn_${slot}`).checked
+      });
+    }
+
+    function triggerAd(slot) {
+      const chId = state.broadcastingChannel || Number(document.getElementById("studioChannelSelect").value);
+      sendWs({ type: "TRIGGER_AD", ...adminCreds(), channelId: chId, slot });
+    }
+
+    function stopActiveAd() {
+      const chId = state.broadcastingChannel || Number(document.getElementById("studioChannelSelect").value);
+      sendWs({ type: "STOP_AD", ...adminCreds(), channelId: chId });
+    }
+
+    function toggleAutoAds() {
+      state.autoAdsEnabled = !state.autoAdsEnabled;
+      const btn = document.getElementById("autoAdBtn");
+      if (state.autoAdTimer) clearInterval(state.autoAdTimer);
+      if (state.autoAdsEnabled) {
+        const mins = Math.max(1, Number(document.getElementById("autoAdMinutes").value) || 10);
+        btn.textContent = `🤖 Auto-Reklama: KAŽDÝCH ${mins}m`; btn.className = "btn btn-lime";
+        state.autoAdTimer = setInterval(() => {
+          if (!state.broadcastingChannel) return;
+          const enabled = state.ads.filter(a => a.enabled);
+          if (!enabled.length) return;
+          triggerAd(enabled[state.autoAdIndex++ % enabled.length].slot);
+        }, mins * 60 * 1000);
+      } else {
+        btn.textContent = "🤖 Auto-Reklama: VYPNUTÁ"; btn.className = "btn btn-ghost";
+      }
+    }
+  </script>
+</body>
+</html>
