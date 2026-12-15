@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRISM TV NETWORK // MQTT WSS Broadcast</title>
+  <title>PRISM TV NETWORK // Live Broadcast</title>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,19 +71,21 @@
     .ch-genre { font-size: 0.78rem; color: #c5bfe8; margin-top: 3px; }
     .tv-screen-wrap { padding: 14px; }
     .screen-box { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #030108; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); }
-    #tvVideo { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
-    .screen-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: radial-gradient(circle at center, rgba(28, 8, 56, 0.85), rgba(4, 2, 12, 0.96)); z-index: 3; }
+    #tvVideo, #tvRelayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+    #tvRelayCanvas { display: none; z-index: 1; }
+    #tvVideo { z-index: 2; }
+    .screen-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: radial-gradient(circle at center, rgba(28, 8, 56, 0.88), rgba(4, 2, 12, 0.97)); z-index: 4; }
     .screen-overlay.hidden { display: none; }
-    .screen-overlay h2 { font-family: 'Syne', sans-serif; font-size: clamp(1.4rem, 3vw, 2.3rem); background: var(--rainbow); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: rainbowFlow 4s linear infinite; margin-bottom: 10px; }
+    .screen-overlay h2 { font-family: 'Syne', sans-serif; font-size: clamp(1.3rem, 3vw, 2.2rem); background: var(--rainbow); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: rainbowFlow 4s linear infinite; margin-bottom: 10px; }
     .unmute-btn {
-      position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 6;
+      position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 7;
       padding: 13px 26px; border-radius: 999px; border: 2px solid #fff;
       background: var(--lime); color: #05020c; font-weight: 800; font-size: 1rem;
-      cursor: pointer; box-shadow: 0 0 28px rgba(184, 255, 0, 0.85); display: none;
-      animation: pulseLive 1.4s infinite;
+      cursor: pointer; box-shadow: 0 0 28px rgba(184, 255, 0, 0.9); display: none;
+      animation: pulseLive 1.3s infinite;
     }
-    .tv-hud-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 4; flex-wrap: wrap; gap: 6px; }
-    .hud-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; padding: 5px 11px; border-radius: 10px; background: rgba(5, 2, 15, 0.75); border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(8px); }
+    .tv-hud-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 5; flex-wrap: wrap; gap: 6px; }
+    .hud-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; padding: 5px 11px; border-radius: 10px; background: rgba(5, 2, 15, 0.78); border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(8px); }
     .tv-ticker-bar { margin-top: 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,0,212,0.22), rgba(0,247,255,0.22)); border: 1px solid rgba(255,255,255,0.16); padding: 9px 14px; display: flex; align-items: center; gap: 12px; overflow: hidden; }
     .ticker-label { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 800; background: var(--magenta); color: #fff; padding: 4px 10px; border-radius: 8px; white-space: nowrap; }
     .ticker-marquee { white-space: nowrap; overflow: hidden; flex: 1; font-weight: 600; color: #f5f2ff; }
@@ -146,7 +148,7 @@
         <div class="prism-logo">TV</div>
         <div>
           <h1>PRISM TV NETWORK</h1>
-          <small>3 KANÁLY • MQTT WSS CLOUD + WEBRTC • ZERO OBS • ZERO ZÁZNAM</small>
+          <small>3 KANÁLY • DUAL WEBRTC + WSS RELAY • ZERO OBS • ZERO ZÁZNAM</small>
         </div>
       </div>
 
@@ -166,20 +168,28 @@
       <div class="channels-bar" id="channelsBar"></div>
       <div class="tv-grid">
         <div class="rainbow-border tv-screen-wrap">
-          <div class="screen-box">
-            <video id="tvVideo" autoplay playsinline muted onclick="unmuteTv()"></video>
+          <div class="screen-box" onclick="unmuteTv()">
+            <canvas id="tvRelayCanvas" width="640" height="360"></canvas>
+            <video id="tvVideo" autoplay playsinline muted></video>
+            <audio id="tvAudio" autoplay playsinline></audio>
+
             <div class="tv-hud-top">
               <div class="hud-tag" id="hudChannelTag">CH 01 // HYPERGLITCH TV</div>
               <div class="hud-tag" id="hudTimerTag">OFFLINE</div>
               <div class="hud-tag" id="hudViewersTag">👁️ 0 divákov</div>
             </div>
-            <button id="unmuteBtn" class="unmute-btn" onclick="unmuteTv()">🔊 KLIKNI PRE ZAPNUTIE ZVUKU</button>
+
+            <button id="unmuteBtn" class="unmute-btn" onclick="event.stopPropagation(); unmuteTv()">🔊 KLIKNI PRE ZAPNUTIE ZVUKU</button>
+
             <div id="screenOverlay" class="screen-overlay">
               <h2 id="overlayTitle">KANÁL PRÁVE NEVYSIELA</h2>
-              <p id="overlayDesc" style="color:#ccc6ec; max-width:520px; line-height:1.5; margin-bottom:14px;">
+              <p id="overlayDesc" style="color:#ccc6ec; max-width:540px; line-height:1.5; margin-bottom:14px;">
                 Pripojené k MQTT Cloud WSS. Keď štúdio spustí vysielanie, obraz a zvuk nabehnú automaticky.
               </p>
-              <button id="retryStreamBtn" class="btn btn-cyan" style="display:none;" onclick="forceRetryStream()">🔄 Znova pripojiť signál</button>
+              <div class="btn-row" style="justify-content:center; margin:0;">
+                <button id="retryStreamBtn" class="btn btn-cyan" style="display:none;" onclick="event.stopPropagation(); forceRetryStream()">🔄 Skúsiť WebRTC znova</button>
+                <button id="forceRelayBtn" class="btn btn-lime" style="display:none;" onclick="event.stopPropagation(); activateRelayMode()">⚡ Prepnúť na WSS Relé hneď</button>
+              </div>
             </div>
           </div>
           <div class="tv-ticker-bar">
@@ -266,7 +276,7 @@
               <button class="btn btn-lime" onclick="setSource('screen')">🖥️ Hra / Obrazovka</button>
               <button class="btn btn-ghost" onclick="document.getElementById('localVideoInput').click()">🎬 Video súbor</button>
               <button class="btn btn-ghost" onclick="setSource('podcast')">🎙️ Mikrofón (Podcast)</button>
-              <button class="btn btn-ghost" onclick="setSource('synth')">🎵 Test Zvuk</button>
+              <button class="btn btn-neon" onclick="setSource('synth')">🎵 Test Zvuk & Hudba</button>
               <button class="btn btn-ghost" onclick="setSource('image')">🖼️ Obrázok</button>
               <input type="file" id="localVideoInput" accept="video/*" style="display:none" onchange="loadLocalVideo(this)" />
             </div>
@@ -279,7 +289,7 @@
                 <button class="btn btn-cyan" style="width:100%;" onclick="updateTickerCloud()">💾 Uložiť lištu do MQTT Cloudu</button>
               </div>
             </div>
-            <div class="notice"><strong>Tip pre prenos na mobilné dáta (4G/5G):</strong> Ak sú obe zariadenia na rôznych sieťach a mobilný operátor blokuje priame P2P, zadaj vpravo dole voliteľný bezplatný Metered TURN API kľúč (20 GB/mes. zadarmo na metered.ca).</div>
+            <div class="notice"><strong>Záruka spojenia:</strong> Ak P2P WebRTC zlyhá (napr. mobilné dáta 4G/5G), divák sa automaticky po 4 sekundách prepne do <strong>WSS Relay módu</strong> – vždy uvidí obraz aj bude počuť zvuk.</div>
           </div>
 
           <div class="rainbow-border panel">
@@ -319,7 +329,7 @@
 
             <h3>🌐 TURN RELÉ PRE 4G/5G (VOLITEĽNÉ)</h3>
             <div style="display:flex; gap:8px; margin-bottom:12px;">
-              <input type="text" id="turnApiInput" placeholder="Metered TURN API URL (napr. https://xxx.metered.live/api/v1/turn/credentials?apiKey=...)" />
+              <input type="text" id="turnApiInput" placeholder="Metered TURN API URL (voliteľné)" />
               <button class="btn btn-ghost" onclick="saveTurnApi()" style="white-space:nowrap;">💾 Uložiť</button>
             </div>
 
@@ -351,7 +361,8 @@
     ];
 
     const qParams = new URLSearchParams(window.location.search);
-    const NS = qParams.get("ns") || ("prismtv_" + btoa(unescape(encodeURIComponent((location.host || "local") + location.pathname))).replace(/[^a-zA-Z0-9]/g, "").slice(0, 14));
+    const cleanPath = location.pathname.replace(/\/index\.html?$/i, "/");
+    const NS = qParams.get("ns") || ("prismtv_" + btoa(unescape(encodeURIComponent((location.host || "local") + cleanPath))).replace(/[^a-zA-Z0-9]/g, "").slice(0, 14));
 
     const CHANNELS_FALLBACK = [
       { id: 1, code: "CH 01", name: "HYPERGLITCH TV", genre: "HERNÝ KANÁL • LIVE GAMEPLAY & ESPORT", isLive: false, startedAt: 0, endsAt: 0, ticker: "HYPERGLITCH TV: Live herné streamy, turnaje a speedruny bez OBS!", activeAdSlot: 0, adEndsAt: 0 },
@@ -409,15 +420,27 @@
       ads: structuredClone(ADS_FALLBACK),
       presenceMap: new Map(),
       viewers: { 1: 0, 2: 0, 3: 0 },
-      autoAdsEnabled: false, autoAdTimer: null, autoAdIndex: 0
+      autoAdsEnabled: false, autoAdTimer: null, autoAdIndex: 0,
+      viewerMuted: true,
+      relayMode: false
     };
 
+    // WebRTC + WSS Relay premenné
     let viewerPc = null, viewerRemoteId = null, viewerIceQueue = [], pendingViewerIce = [];
+    let webrtcWaitTimer = null;
     let lastStreamReqTs = 0;
     const broadcasterPeers = new Map();
-    let audioCtx = null, audioDest = null, activeMediaStream = null, activeAudioNodes = [];
+    const relayViewers = new Map(); // clientId -> ts
+
+    // Štúdio Audio + Canvas + Relay
+    let audioCtx = null, masterGain = null, audioDest = null, activeMediaStream = null, activeAudioNodes = [];
     let fileAudioSourceNode = null, currentSourceMode = "podcast", localOutStream = null;
-    let mixerInterval = null, analyser = null, freqData = null, synthOsc = null;
+    let mixerInterval = null, relayInterval = null, analyser = null, freqData = null;
+    let synthNodes = [], synthTimer = null;
+    let studioPcmChunks = [], studioPcmSamples = 0;
+
+    // Divák WSS Relay Audio
+    let viewerAudioCtx = null, nextAudioPlayTime = 0;
 
     window.addEventListener("DOMContentLoaded", async () => {
       const localAdmin = await idbGet("admin_auth");
@@ -440,7 +463,10 @@
       renderChannelsBar();
       connectMqtt(state.brokerUrl, state.brokerUser, state.brokerPass);
 
-      setInterval(sendPresenceHeartbeat, 20000);
+      setInterval(() => {
+        sendPresenceHeartbeat();
+        if (state.relayMode) sendRelaySub();
+      }, 15000);
       setInterval(checkAutoStopAndTimers, 500);
     });
 
@@ -480,8 +506,7 @@
       const base = [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "stun:stun.cloudflare.com:3478" },
-        { urls: "stun:stun.getbaton.io:3478" }
+        { urls: "stun:stun.cloudflare.com:3478" }
       ];
       if (state.turnApiUrl) {
         try {
@@ -523,6 +548,7 @@
         if (lbl) lbl.textContent = "Broker: " + brokerUrl;
         logWss("Pripojené k " + brokerUrl);
 
+        // Čakáme na SUBACK predtým, než pošleme REQUEST_STREAM!
         client.subscribe([
           `prismtv/${NS}/config/admin`,
           `prismtv/${NS}/state`,
@@ -530,10 +556,15 @@
           `prismtv/${NS}/presence`,
           `prismtv/${NS}/chat/+`,
           `prismtv/${NS}/rtc/${state.clientId}`,
-          `prismtv/${NS}/rtc/req`
-        ], { qos: 0 });
-
-        sendPresenceHeartbeat();
+          `prismtv/${NS}/rtc/req`,
+          `prismtv/${NS}/relay/+`
+        ], { qos: 0 }, () => {
+          sendPresenceHeartbeat();
+          const cur = state.channels.find(c => c.id === state.selectedChannel);
+          if (state.tvPower && cur?.isLive && !state.broadcastingChannel) {
+            startViewerConnectFlow(cur.id);
+          }
+        });
       });
 
       client.on("message", async (topic, payload) => {
@@ -560,7 +591,7 @@
             state.channels = data.channels;
             const nowLive = state.channels.find(c => c.id === state.selectedChannel)?.isLive;
             if (!prevLive && nowLive && state.tvPower && !state.broadcastingChannel) {
-              requestStream(state.selectedChannel, true);
+              startViewerConnectFlow(state.selectedChannel);
             }
           }
           if (state.broadcastingChannel) {
@@ -602,14 +633,26 @@
         }
 
         if (topic === `prismtv/${NS}/rtc/req`) {
-          if (data?.kind === "REQUEST_STREAM" && data.channelId === state.broadcastingChannel && data.fromId !== state.clientId) {
+          if (data?.fromId === state.clientId) return;
+          if (data?.kind === "REQUEST_STREAM" && data.channelId === state.broadcastingChannel) {
             await createBroadcasterPeer(data.fromId, data.channelId);
+          } else if (data?.kind === "RELAY_SUB" && data.channelId === state.broadcastingChannel) {
+            relayViewers.set(data.fromId, Date.now());
+            logWss(`Divák ${data.fromId.slice(0, 8)} pripojený cez WSS Relé`);
           }
           return;
         }
 
         if (topic === `prismtv/${NS}/rtc/${state.clientId}`) {
           await handleDirectRtc(data);
+          return;
+        }
+
+        if (topic.startsWith(`prismtv/${NS}/relay/`)) {
+          const chId = Number(topic.split("/").pop());
+          if (chId === state.selectedChannel && state.tvPower && !state.broadcastingChannel && state.relayMode) {
+            handleRelayPacket(data);
+          }
         }
       });
 
@@ -700,7 +743,7 @@
     }
 
     // =========================================================================
-    // VEREJNÝ PREHRÁVAČ & OPRAVENÉ WEBRTC
+    // DIVÁCKY PREHRÁVAČ: DUAL WEBRTC + AUTOMATIC WSS RELAY FALLBACK
     // =========================================================================
     function switchTab(name, btn) {
       document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
@@ -750,25 +793,57 @@
     function selectChannel(channelId) {
       if (state.selectedChannel === channelId) return;
       state.selectedChannel = channelId;
-      closeViewerPeer();
+      closeViewerStreams();
       document.getElementById("chatMessages").innerHTML = "";
       sendPresenceHeartbeat();
       renderChannelsBar();
       updateTvOverlayAndTicker();
       const ch = state.channels.find(c => c.id === channelId);
-      if (state.tvPower && ch?.isLive && !state.broadcastingChannel) requestStream(channelId, true);
+      if (state.tvPower && ch?.isLive && !state.broadcastingChannel) startViewerConnectFlow(channelId);
+    }
+
+    function startViewerConnectFlow(channelId) {
+      if (!state.connected) return;
+      clearTimeout(webrtcWaitTimer);
+      state.relayMode = false;
+      document.getElementById("tvRelayCanvas").style.display = "none";
+      document.getElementById("tvVideo").style.display = "block";
+      requestStream(channelId, true);
+
+      // Ak sa WebRTC nespojí do 4 sekúnd (napr. 4G/5G firewall), automaticky zapneme WSS Relay!
+      webrtcWaitTimer = setTimeout(() => {
+        const ch = state.channels.find(c => c.id === state.selectedChannel);
+        const webrtcOk = viewerPc && ["connected", "completed"].includes(viewerPc.iceConnectionState);
+        if (state.tvPower && ch?.isLive && !webrtcOk && !state.broadcastingChannel) {
+          activateRelayMode();
+        }
+      }, 4200);
+    }
+
+    function activateRelayMode() {
+      clearTimeout(webrtcWaitTimer);
+      if (viewerPc) { viewerPc.close(); viewerPc = null; }
+      state.relayMode = true;
+      document.getElementById("tvVideo").style.display = "none";
+      document.getElementById("tvRelayCanvas").style.display = "block";
+      sendRelaySub();
+      updateTvOverlayAndTicker();
+    }
+
+    function sendRelaySub() {
+      if (!state.connected) return;
+      pubMqtt(`prismtv/${NS}/rtc/req`, { kind: "RELAY_SUB", fromId: state.clientId, channelId: state.selectedChannel }, false, 1);
     }
 
     function forceRetryStream() {
-      closeViewerPeer();
-      requestStream(state.selectedChannel, true);
+      closeViewerStreams();
+      startViewerConnectFlow(state.selectedChannel);
     }
 
     function requestStream(channelId, force = false) {
       if (!state.connected) return;
       const now = Date.now();
-      if (!force && now - lastStreamReqTs < 6500) return;
-      if (!force && viewerPc && ["checking", "connected", "completed"].includes(viewerPc.iceConnectionState)) return;
+      if (!force && now - lastStreamReqTs < 5000) return;
       lastStreamReqTs = now;
       pubMqtt(`prismtv/${NS}/rtc/req`, { kind: "REQUEST_STREAM", fromId: state.clientId, channelId }, false, 1);
     }
@@ -776,7 +851,7 @@
     function updatePowerUI() {
       const dot = document.getElementById("powerDot"), txt = document.getElementById("powerText");
       if (state.tvPower) { dot.className = "dot ok"; txt.textContent = "TV: ZAPNUTÁ"; }
-      else { dot.className = "dot"; txt.textContent = "TV: VYPNUTÁ"; closeViewerPeer(); }
+      else { dot.className = "dot"; txt.textContent = "TV: VYPNUTÁ"; closeViewerStreams(); }
     }
 
     function updateTvOverlayAndTicker() {
@@ -791,32 +866,33 @@
       const title = document.getElementById("overlayTitle");
       const desc = document.getElementById("overlayDesc");
       const retryBtn = document.getElementById("retryStreamBtn");
+      const relayBtn = document.getElementById("forceRelayBtn");
 
       if (!state.tvPower) {
         overlay.classList.remove("hidden");
         title.textContent = "TELEVÍZIA JE VYPNUTÁ";
         desc.textContent = "Prevádzkovateľ dočasne vypol celé vysielanie PRISM TV NETWORK.";
-        retryBtn.style.display = "none";
+        retryBtn.style.display = "none"; relayBtn.style.display = "none";
         return;
       }
+
       if (!ch.isLive || ch.endsAt <= now) {
         overlay.classList.remove("hidden");
         title.textContent = `${ch.name} JE MOMENTÁLNE OFFLINE`;
         desc.textContent = "Kanál práve nevysiela. Keď štúdio spustí vysielanie, obraz nabehne automaticky.";
-        retryBtn.style.display = "none";
-        closeViewerPeer();
+        retryBtn.style.display = "none"; relayBtn.style.display = "none";
+        closeViewerStreams();
       } else {
-        const v = document.getElementById("tvVideo");
-        if (v.srcObject && viewerPc && ["connected", "completed"].includes(viewerPc.iceConnectionState)) {
+        const webrtcOk = viewerPc && ["connected", "completed"].includes(viewerPc.iceConnectionState);
+        if (webrtcOk || state.relayMode) {
           overlay.classList.add("hidden");
-          retryBtn.style.display = "none";
+          retryBtn.style.display = "none"; relayBtn.style.display = "none";
+          if (state.viewerMuted) document.getElementById("unmuteBtn").style.display = "block";
         } else {
           overlay.classList.remove("hidden");
           title.textContent = "PRIPÁJAM ŽIVÝ SIGNÁL...";
-          const st = viewerPc ? viewerPc.iceConnectionState : "čakám na štúdio";
-          desc.textContent = `Stav WebRTC spojenia: ${st}. Ak si na mobile a štúdio na PC, skús rovnakú Wi-Fi alebo klikni na Znova pripojiť.`;
-          retryBtn.style.display = "inline-flex";
-          if (!viewerPc) requestStream(ch.id, false);
+          desc.textContent = "Naväzujem priame HD spojenie (o chvíľu sa prípadne automaticky prepne WSS Relé).";
+          retryBtn.style.display = "inline-flex"; relayBtn.style.display = "inline-flex";
         }
       }
     }
@@ -841,46 +917,94 @@
     }
 
     function unmuteTv() {
+      state.viewerMuted = false;
+      const a = document.getElementById("tvAudio");
+      a.muted = false; a.volume = 1.0;
+      if (a.srcObject) a.play().catch(() => {});
       const v = document.getElementById("tvVideo");
-      v.muted = false;
-      v.volume = 1.0;
-      v.play().catch(() => {});
+      if (v.srcObject) v.play().catch(() => {});
+
+      if (!viewerAudioCtx) {
+        viewerAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        nextAudioPlayTime = viewerAudioCtx.currentTime;
+      }
+      if (viewerAudioCtx.state === "suspended") viewerAudioCtx.resume();
       document.getElementById("unmuteBtn").style.display = "none";
+    }
+
+    // Dekódovanie WSS Relay paketu (Obraz + Živý Zvuk)
+    const relayImg = new Image();
+    relayImg.onload = () => {
+      const c = document.getElementById("tvRelayCanvas");
+      c.getContext("2d").drawImage(relayImg, 0, 0, c.width, c.height);
+    };
+
+    function handleRelayPacket(pkt) {
+      document.getElementById("screenOverlay").classList.add("hidden");
+      if (state.viewerMuted) document.getElementById("unmuteBtn").style.display = "block";
+      if (pkt.img) relayImg.src = pkt.img;
+
+      if (pkt.pcm && !state.viewerMuted) {
+        try {
+          if (!viewerAudioCtx) {
+            viewerAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            nextAudioPlayTime = viewerAudioCtx.currentTime;
+          }
+          if (viewerAudioCtx.state === "suspended") viewerAudioCtx.resume();
+
+          const bin = atob(pkt.pcm);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const int16 = new Int16Array(bytes.buffer);
+          const buf = viewerAudioCtx.createBuffer(1, int16.length, pkt.sr || 12000);
+          const chData = buf.getChannelData(0);
+          for (let i = 0; i < int16.length; i++) chData[i] = int16[i] / 32768;
+
+          const src = viewerAudioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(viewerAudioCtx.destination);
+          const now = viewerAudioCtx.currentTime;
+          if (nextAudioPlayTime < now || nextAudioPlayTime > now + 0.6) nextAudioPlayTime = now + 0.04;
+          src.start(nextAudioPlayTime);
+          nextAudioPlayTime += buf.duration;
+        } catch {}
+      }
     }
 
     async function handleDirectRtc(msg) {
       if (msg.kind === "RTC_OFFER" && msg.channelId === state.selectedChannel) {
-        closeViewerPeer();
+        if (viewerPc) { viewerPc.close(); viewerPc = null; }
         viewerRemoteId = msg.fromId;
         viewerIceQueue = [...pendingViewerIce];
         pendingViewerIce = [];
 
         const iceCfg = await getIceServers();
         viewerPc = new RTCPeerConnection(iceCfg);
-        const remoteStream = new MediaStream();
 
         viewerPc.ontrack = (ev) => {
-          remoteStream.addTrack(ev.track);
-          const v = document.getElementById("tvVideo");
-          if (v.srcObject !== remoteStream) {
-            v.muted = true; // Zaručí okamžitý štart videa aj na mobile
-            v.srcObject = remoteStream;
+          if (ev.track.kind === "video") {
+            const v = document.getElementById("tvVideo");
+            v.muted = true;
+            v.srcObject = new MediaStream([ev.track]);
             v.play().catch(() => {});
-            document.getElementById("unmuteBtn").style.display = "block";
+          } else if (ev.track.kind === "audio") {
+            const a = document.getElementById("tvAudio");
+            a.muted = state.viewerMuted;
+            a.srcObject = new MediaStream([ev.track]);
+            if (!state.viewerMuted) a.play().catch(() => {});
           }
-          document.getElementById("screenOverlay").classList.add("hidden");
         };
 
         viewerPc.oniceconnectionstatechange = () => {
           const st = viewerPc?.iceConnectionState;
           if (st === "connected" || st === "completed") {
-            document.getElementById("screenOverlay").classList.add("hidden");
+            clearTimeout(webrtcWaitTimer);
+            state.relayMode = false;
+            document.getElementById("tvRelayCanvas").style.display = "none";
+            document.getElementById("tvVideo").style.display = "block";
+            updateTvOverlayAndTicker();
           } else if (st === "failed") {
-            updateTvOverlayAndTicker();
-            document.getElementById("overlayDesc").textContent =
-              "❌ P2P spojenie sa nepodarilo (firewall alebo blokovanie operátorom na 4G/5G). Pripoj obe zariadenia na Wi-Fi alebo pridaj TURN kľúč v Štúdiu.";
-          } else {
-            updateTvOverlayAndTicker();
+            activateRelayMode();
           }
         };
 
@@ -891,9 +1015,7 @@
         };
 
         await viewerPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-        for (const c of viewerIceQueue) {
-          try { await viewerPc.addIceCandidate(c); } catch {}
-        }
+        for (const c of viewerIceQueue) { try { await viewerPc.addIceCandidate(c); } catch {} }
         viewerIceQueue = [];
 
         const answer = await viewerPc.createAnswer();
@@ -906,9 +1028,7 @@
         const entry = broadcasterPeers.get(msg.fromId);
         if (entry?.pc && entry.pc.signalingState === "have-local-offer") {
           await entry.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-          for (const c of entry.iceQueue) {
-            try { await entry.pc.addIceCandidate(c); } catch {}
-          }
+          for (const c of entry.iceQueue) { try { await entry.pc.addIceCandidate(c); } catch {} }
           entry.iceQueue = [];
         }
         return;
@@ -921,32 +1041,29 @@
           if (entry.pc.remoteDescription) { try { await entry.pc.addIceCandidate(cand); } catch {} }
           else entry.iceQueue.push(cand);
         } else if (msg.channelId === state.selectedChannel) {
-          if (viewerPc && viewerPc.remoteDescription) {
-            try { await viewerPc.addIceCandidate(cand); } catch {}
-          } else if (viewerPc) {
-            viewerIceQueue.push(cand);
-          } else {
-            pendingViewerIce.push(cand);
-          }
+          if (viewerPc && viewerPc.remoteDescription) { try { await viewerPc.addIceCandidate(cand); } catch {} }
+          else if (viewerPc) viewerIceQueue.push(cand);
+          else pendingViewerIce.push(cand);
         }
       }
     }
 
-    function closeViewerPeer() {
+    function closeViewerStreams() {
+      clearTimeout(webrtcWaitTimer);
+      state.relayMode = false;
       if (viewerPc) { viewerPc.close(); viewerPc = null; }
-      pendingViewerIce = [];
-      viewerIceQueue = [];
-      const v = document.getElementById("tvVideo");
-      if (v) v.srcObject = null;
+      pendingViewerIce = []; viewerIceQueue = [];
+      const v = document.getElementById("tvVideo"); if (v) v.srcObject = null;
+      const a = document.getElementById("tvAudio"); if (a) a.srcObject = null;
+      document.getElementById("tvRelayCanvas").style.display = "none";
+      document.getElementById("tvVideo").style.display = "block";
       document.getElementById("unmuteBtn").style.display = "none";
     }
 
     async function createBroadcasterPeer(viewerId, channelId) {
       if (!localOutStream) return;
       const existing = broadcasterPeers.get(viewerId);
-      if (existing && existing.channelId === channelId && ["new", "checking", "connected", "completed"].includes(existing.pc.iceConnectionState)) {
-        return; // Neprekresľuj funkčné spojenie
-      }
+      if (existing && existing.channelId === channelId && ["new", "checking", "connected", "completed"].includes(existing.pc.iceConnectionState)) return;
       if (existing) existing.pc.close();
 
       const iceCfg = await getIceServers();
@@ -955,36 +1072,77 @@
       localOutStream.getTracks().forEach(t => pc.addTrack(t, localOutStream));
 
       pc.onicecandidate = (ev) => {
-        if (ev.candidate) {
-          pubMqtt(`prismtv/${NS}/rtc/${viewerId}`, { kind: "RTC_ICE", fromId: state.clientId, channelId, candidate: ev.candidate }, false, 0);
-        }
+        if (ev.candidate) pubMqtt(`prismtv/${NS}/rtc/${viewerId}`, { kind: "RTC_ICE", fromId: state.clientId, channelId, candidate: ev.candidate }, false, 0);
       };
 
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       pubMqtt(`prismtv/${NS}/rtc/${viewerId}`, { kind: "RTC_OFFER", fromId: state.clientId, channelId, sdp: pc.localDescription }, false, 1);
-      logWss(`Odoslaný TV stream divákovi ${viewerId.slice(0, 8)}`);
+      logWss(`WebRTC ponuka odoslaná divákovi ${viewerId.slice(0, 8)}`);
     }
 
     // =========================================================================
-    // ŠTÚDIO MIXÉR + ŽIVÝ MERAČ ZVUKU + TEST ZVUK
+    // ŠTÚDIO AUDIO MIXÉR + WSS RELAY VYSIELANIE
     // =========================================================================
     function ensureAudioEngine() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 1.0;
         audioDest = audioCtx.createMediaStreamDestination();
         analyser = audioCtx.createAnalyser(); analyser.fftSize = 128;
         freqData = new Uint8Array(analyser.frequencyBinCount);
+
+        masterGain.connect(analyser);
+        masterGain.connect(audioDest);
+
+        // Zber zvuku pre WSS Relay zálohu
+        const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+        const silentSink = audioCtx.createGain();
+        silentSink.gain.value = 0;
+        masterGain.connect(proc);
+        proc.connect(silentSink);
+        silentSink.connect(audioCtx.destination);
+
+        proc.onaudioprocess = (e) => {
+          if (!state.broadcastingChannel || relayViewers.size === 0) return;
+          const inp = e.inputBuffer.getChannelData(0);
+          studioPcmChunks.push(new Float32Array(inp));
+          studioPcmSamples += inp.length;
+        };
+
+        // Tichý nosný tón pre stabilitu audio stopy
         const osc = audioCtx.createOscillator(), zeroGain = audioCtx.createGain();
         zeroGain.gain.value = 0.00001; osc.connect(zeroGain).connect(audioDest); osc.start();
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
+    function buildResampledPcmBase64(targetSr = 12000) {
+      if (studioPcmSamples === 0) return "";
+      const ratio = audioCtx.sampleRate / targetSr;
+      const merged = new Float32Array(studioPcmSamples);
+      let off = 0;
+      for (const ch of studioPcmChunks) { merged.set(ch, off); off += ch.length; }
+      studioPcmChunks = []; studioPcmSamples = 0;
+
+      const outLen = Math.floor(merged.length / ratio);
+      const int16 = new Int16Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const s = Math.max(-1, Math.min(1, merged[Math.floor(i * ratio)] || 0));
+        int16[i] = s < 0 ? s * 32768 : s * 32767;
+      }
+      const u8 = new Uint8Array(int16.buffer);
+      let bin = "";
+      for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+      return btoa(bin);
+    }
+
     function clearSourceMedia() {
       if (activeMediaStream) { activeMediaStream.getTracks().forEach(t => t.stop()); activeMediaStream = null; }
       activeAudioNodes.forEach(n => { try { n.disconnect(); } catch {} }); activeAudioNodes = [];
-      if (synthOsc) { try { synthOsc.stop(); } catch {} synthOsc = null; }
+      synthNodes.forEach(n => { try { n.stop?.(); n.disconnect?.(); } catch {} }); synthNodes = [];
+      if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
       if (fileAudioSourceNode) { try { fileAudioSourceNode.disconnect(); } catch {} }
       document.getElementById("srcVideo").srcObject = null;
       document.getElementById("srcFileVideo").pause();
@@ -995,7 +1153,7 @@
       ensureAudioEngine();
       if (stream && stream.getAudioTracks().length > 0) {
         const src = audioCtx.createMediaStreamSource(stream);
-        src.connect(analyser); src.connect(audioDest);
+        src.connect(masterGain);
         activeAudioNodes.push(src);
         document.getElementById("audioSourceLabel").textContent = "🔊 ZVUK AKTÍVNY: " + label;
       }
@@ -1017,16 +1175,17 @@
           activeMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           connectStreamAudio(activeMediaStream, "Mikrofón (Podcast)");
         } else if (mode === "synth") {
-          // Testovací zvukový signál pre overenie prenosu zvuku aj bez mikrofónu
-          const o = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          o.type = "triangle"; o.frequency.value = 220;
-          g.gain.value = 0.08;
-          o.connect(g); g.connect(analyser); g.connect(audioDest);
-          o.start();
-          synthOsc = o;
-          activeAudioNodes.push(g);
-          document.getElementById("audioSourceLabel").textContent = "🎵 ZVUK AKTÍVNY: Testovací tón (220 Hz)";
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          gain.gain.value = 0.14;
+          osc.connect(gain); gain.connect(masterGain);
+          osc.start();
+          const notes = [261.6, 329.6, 392.0, 523.2, 392.0, 329.6];
+          let ni = 0;
+          synthTimer = setInterval(() => { osc.frequency.setValueAtTime(notes[ni++ % notes.length], audioCtx.currentTime); }, 320);
+          synthNodes.push(osc, gain);
+          document.getElementById("audioSourceLabel").textContent = "🎵 ZVUK AKTÍVNY: Test Melódia";
         } else if (mode === "image") {
           const url = prompt("Zadaj URL obrázka:", state.ads[0]?.imageUrl || "");
           if (url) document.getElementById("srcCloudImg").src = url;
@@ -1040,7 +1199,7 @@
       const fv = document.getElementById("srcFileVideo");
       fv.src = URL.createObjectURL(file); fv.play();
       if (!fileAudioSourceNode) fileAudioSourceNode = audioCtx.createMediaElementSource(fv);
-      fileAudioSourceNode.connect(analyser); fileAudioSourceNode.connect(audioDest);
+      fileAudioSourceNode.connect(masterGain);
       document.getElementById("audioSourceLabel").textContent = "🔊 ZVUK AKTÍVNY: Video súbor";
     }
 
@@ -1057,7 +1216,6 @@
         else drawProgramFrame(ctx, canvas, ch, hue);
         drawTvOverlays(ctx, canvas, ch, now, hue, Boolean(activeAd));
 
-        // Aktualizácia VU metra zvuku
         if (analyser && freqData) {
           analyser.getByteFrequencyData(freqData);
           const avg = freqData.reduce((a, b) => a + b, 0) / freqData.length;
@@ -1127,6 +1285,28 @@
       ctx.fillText(ch.ticker.slice(0, 95), 192, h - 20);
     }
 
+    function startRelayLoop() {
+      if (relayInterval) clearInterval(relayInterval);
+      const small = document.createElement("canvas");
+      small.width = 480; small.height = 270;
+      const sctx = small.getContext("2d");
+      const srcCanvas = document.getElementById("studioCanvas");
+
+      relayInterval = setInterval(() => {
+        if (!state.broadcastingChannel) return;
+        const now = Date.now();
+        for (const [id, ts] of relayViewers.entries()) {
+          if (now - ts > 35000) relayViewers.delete(id);
+        }
+        if (relayViewers.size === 0) return;
+
+        sctx.drawImage(srcCanvas, 0, 0, 480, 270);
+        const img = small.toDataURL("image/jpeg", 0.45);
+        const pcm = buildResampledPcmBase64(12000);
+        pubMqtt(`prismtv/${NS}/relay/${state.broadcastingChannel}`, { img, pcm, sr: 12000 }, false, 0);
+      }, 260); // ~3.8 paketov/s, každý ~18 KB -> nikdy nepreťaží broker
+    }
+
     function publishTvState() {
       pubMqtt(`prismtv/${NS}/state`, { tvPower: state.tvPower, channels: state.channels, turnApiUrl: state.turnApiUrl }, true, 1);
     }
@@ -1136,13 +1316,12 @@
       if (!state.tvPower) return alert("TV je vypnutá! Najprv klikni na ZAPNÚŤ TV.");
       ensureAudioEngine();
 
-      // Ak ešte nebol zapnutý žiadny zvukový zdroj, automaticky skúsime mikrofón
-      if (activeAudioNodes.length === 0) {
+      if (activeAudioNodes.length === 0 && synthNodes.length === 0) {
         try {
           activeMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           connectStreamAudio(activeMediaStream, "Mikrofón");
         } catch {
-          logWss("Mikrofón nepovolený – vysielam bez zvuku (zapni Video/Test Zvuk ak chceš zvuk).");
+          logWss("Mikrofón nepovolený – klikni na '🎵 Test Zvuk & Hudba' ak chceš zvuk.");
         }
       }
 
@@ -1154,6 +1333,7 @@
       ch.isLive = true; ch.startedAt = now; ch.endsAt = now + FOUR_HOURS_MS;
       state.broadcastingChannel = chId;
 
+      startRelayLoop();
       publishTvState();
       renderChannelsBar();
       logWss(`Spustené 4H LIVE vysielanie na CH 0${chId}. Záznam sa NEUKLADÁ.`);
@@ -1171,6 +1351,9 @@
 
     function cleanupLocalBroadcastOnly() {
       state.broadcastingChannel = 0;
+      if (relayInterval) { clearInterval(relayInterval); relayInterval = null; }
+      relayViewers.clear();
+      studioPcmChunks = []; studioPcmSamples = 0;
       for (const entry of broadcasterPeers.values()) entry.pc.close();
       broadcasterPeers.clear();
       if (localOutStream) { localOutStream.getTracks().forEach(t => t.stop()); localOutStream = null; }
