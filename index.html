@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRISM TV NETWORK // GitHub Pages TV</title>
+  <title>PRISM TV NETWORK // WSS Cloud Broadcast</title>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
@@ -48,12 +49,15 @@
     .tab-btn.active { background: var(--rainbow); background-size: 250% 250%; animation: rainbowFlow 4s linear infinite; color: #05020c; border-color: transparent; box-shadow: 0 0 24px rgba(255, 0, 212, 0.55); }
     .status-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .pill { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); display: flex; align-items: center; gap: 7px; }
+    .pill.clickable { cursor: pointer; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3355; box-shadow: 0 0 10px #ff3355; }
     .dot.ok { background: var(--lime); box-shadow: 0 0 12px var(--lime); }
     .dot.warn { background: var(--yellow); box-shadow: 0 0 12px var(--yellow); }
     .view-section { display: none; }
     .view-section.active { display: block; animation: fadeIn 0.3s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .tv-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+    @media (max-width: 1050px) { .tv-grid { grid-template-columns: 1fr; } }
     .channels-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
     @media (max-width: 780px) { .channels-bar { grid-template-columns: 1fr; } }
     .channel-card { padding: 15px 18px; border-radius: 18px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.12); cursor: pointer; transition: 0.25s; }
@@ -68,8 +72,8 @@
     .ch-genre { font-size: 0.78rem; color: #c5bfe8; margin-top: 3px; }
     .tv-screen-wrap { padding: 14px; }
     .screen-box { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #030108; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); }
-    #tvStreamPlayer, #tvAudioVisual { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
-    #tvAudioVisual { display: none; z-index: 2; pointer-events: none; }
+    #tvStreamPlayer, #tvLiveCanvas, #tvAudioVisual { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+    #tvLiveCanvas, #tvAudioVisual { display: none; z-index: 2; pointer-events: none; }
     #tvStreamPlayer { z-index: 1; }
     .ad-banner-overlay { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; justify-content: flex-end; background: #060212 center/cover no-repeat; padding: 24px; }
     .ad-banner-overlay.active { display: flex; }
@@ -91,6 +95,12 @@
     .ticker-marquee { white-space: nowrap; overflow: hidden; flex: 1; font-weight: 600; color: #f5f2ff; }
     .ticker-marquee span { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; }
     @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    .chat-box { display: flex; flex-direction: column; height: 100%; min-height: 460px; padding: 16px; }
+    .chat-box h3 { font-family: 'Syne', sans-serif; margin-bottom: 10px; color: var(--cyan); }
+    .chat-messages { flex: 1; overflow-y: auto; max-height: 420px; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; margin-bottom: 12px; }
+    .chat-msg { background: rgba(255,255,255,0.06); border-left: 3px solid var(--magenta); padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; word-break: break-word; }
+    .chat-msg strong { color: var(--lime); margin-right: 6px; }
+    .chat-form { display: flex; gap: 8px; }
     input, select { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 12px; border-radius: 11px; font-family: inherit; font-size: 0.9rem; outline: none; width: 100%; }
     input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 247, 255, 0.3); }
     select option { background: #100826; color: #fff; }
@@ -101,7 +111,7 @@
     .btn-lime { background: var(--lime); color: #05020c; box-shadow: 0 0 16px rgba(184,255,0,0.4); }
     .btn-danger { background: #ff0044; color: #fff; box-shadow: 0 0 18px rgba(255,0,68,0.5); }
     .btn-ghost { background: rgba(255,255,255,0.09); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
-    .lock-card { max-width: 580px; margin: 30px auto; padding: 28px; text-align: center; }
+    .lock-card { max-width: 560px; margin: 30px auto; padding: 28px; text-align: center; }
     .lock-icon { width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 20px; background: var(--rainbow); background-size: 250% 250%; animation: rainbowFlow 4s linear infinite; display: grid; place-items: center; font-size: 32px; color: #05020c; box-shadow: 0 0 28px rgba(255, 0, 212, 0.55); }
     .lock-card h2 { font-family: 'Syne', sans-serif; margin-bottom: 8px; }
     .lock-error { color: #ff4477; font-weight: 700; font-size: 0.88rem; margin-top: 10px; min-height: 20px; }
@@ -142,7 +152,7 @@
         <div class="prism-logo">TV</div>
         <div>
           <h1>PRISM TV NETWORK</h1>
-          <small>100% GITHUB PAGES • 3 KANÁLY • VLASTNÉ VYSIELANIE</small>
+          <small>3 KANÁLY • WSS CLOUD DATABÁZA • GITHUB PAGES HOSTING</small>
         </div>
       </div>
 
@@ -152,7 +162,10 @@
       </nav>
 
       <div class="status-pills">
-        <div class="pill"><span id="ghDot" class="dot ok"></span><span id="ghStatusText">GITHUB: PRIPRAVENÉ</span></div>
+        <div class="pill clickable" onclick="promptWssUrl()" title="Klikni pre zmenu WSS URL">
+          <span id="wsDot" class="dot warn"></span>
+          <span id="wsStatusText">WSS: PRIPÁJAM...</span>
+        </div>
         <div class="pill"><span id="powerDot" class="dot ok"></span><span id="powerText">TV: ZAPNUTÁ</span></div>
       </div>
     </header>
@@ -160,39 +173,58 @@
     <!-- ===================== VEREJNÁ LIVE TV ===================== -->
     <section id="view-tv" class="view-section active">
       <div class="channels-bar" id="channelsBar"></div>
+      <div class="tv-grid">
+        <div class="rainbow-border tv-screen-wrap">
+          <div class="screen-box" onclick="unmuteTv()">
+            <video id="tvStreamPlayer" autoplay playsinline></video>
+            <canvas id="tvAudioVisual" width="960" height="540"></canvas>
+            <canvas id="tvLiveCanvas" width="640" height="360"></canvas>
 
-      <div class="rainbow-border tv-screen-wrap">
-        <div class="screen-box" onclick="unmuteTv()">
-          <video id="tvStreamPlayer" autoplay playsinline></video>
-          <canvas id="tvAudioVisual" width="960" height="540"></canvas>
-
-          <div id="adBannerOverlay" class="ad-banner-overlay">
-            <div class="ad-banner-card">
-              <div>
-                <div style="font-size:0.78rem; color:var(--yellow); font-family:'JetBrains Mono', monospace;">REKLAMA</div>
-                <strong id="adBannerTitle" style="font-size:1.3rem;">PRISM PARTNER</strong>
+            <div id="adBannerOverlay" class="ad-banner-overlay">
+              <div class="ad-banner-card">
+                <div>
+                  <div style="font-size:0.78rem; color:var(--yellow); font-family:'JetBrains Mono', monospace;">REKLAMA</div>
+                  <strong id="adBannerTitle" style="font-size:1.3rem;">PRISM PARTNER</strong>
+                </div>
+                <span id="adBannerTimer" style="font-family:'JetBrains Mono', monospace; font-weight:800; color:var(--magenta);">15s</span>
               </div>
-              <span id="adBannerTimer" style="font-family:'JetBrains Mono', monospace; font-weight:800; color:var(--magenta);">15s</span>
+            </div>
+
+            <div class="tv-hud-top">
+              <div class="hud-tag" id="hudChannelTag">CH 01 // HYPERGLITCH TV</div>
+              <div class="hud-tag" id="hudTimerTag">OFFLINE</div>
+              <div class="hud-tag" id="hudViewersTag">👁️ 0 divákov</div>
+            </div>
+
+            <button id="unmuteBtn" class="unmute-btn" onclick="event.stopPropagation(); unmuteTv()">🔊 KLIKNI PRE ZAPNUTIE ZVUKU</button>
+
+            <div id="screenOverlay" class="screen-overlay">
+              <h2 id="overlayTitle">KANÁL PRÁVE NEVYSIELA</h2>
+              <p id="overlayDesc" style="color:#ccc6ec; max-width:540px; line-height:1.5; margin-bottom:14px;">
+                Pripojené k WSS Cloud databáze. Keď sa nahrá súbor alebo spustí vysielanie, obraz aj zvuk sa hneď spustia.
+              </p>
+              <div id="viewerProgressWrap" style="width:280px; display:none;">
+                <div class="progress-bar-bg" style="display:block;">
+                  <div class="progress-bar-fill" id="viewerProgressFill"></div>
+                </div>
+                <div id="viewerProgressText" style="font-family:'JetBrains Mono', monospace; font-size:0.78rem; color:var(--lime);">0%</div>
+              </div>
             </div>
           </div>
-
-          <div class="tv-hud-top">
-            <div class="hud-tag" id="hudChannelTag">CH 01 // HYPERGLITCH TV</div>
-            <div class="hud-tag" id="hudTimerTag">OFFLINE</div>
-          </div>
-
-          <button id="unmuteBtn" class="unmute-btn" onclick="event.stopPropagation(); unmuteTv()">🔊 KLIKNI PRE ZAPNUTIE ZVUKU</button>
-
-          <div id="screenOverlay" class="screen-overlay">
-            <h2 id="overlayTitle">KANÁL PRÁVE NEVYSIELA</h2>
-            <p id="overlayDesc" style="color:#ccc6ec; max-width:540px; line-height:1.5;">
-              Keď sa nahrá vysielanie v Štúdiu, prehrá sa priamo zo serverov GitHubu aj so zvukom.
-            </p>
+          <div class="tv-ticker-bar">
+            <span class="ticker-label" id="tickerBadge">SPRÁVY</span>
+            <div class="ticker-marquee"><span id="tvTickerText">Vitajte v PRISM TV NETWORK! Vyberte si z 3 kanálov vyššie.</span></div>
           </div>
         </div>
-        <div class="tv-ticker-bar">
-          <span class="ticker-label" id="tickerBadge">SPRÁVY</span>
-          <div class="ticker-marquee"><span id="tvTickerText">Vitajte v PRISM TV NETWORK na GitHub Pages!</span></div>
+
+        <div class="rainbow-border chat-box">
+          <h3>⚡ LIVE CHAT KANÁLA</h3>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chatNick" placeholder="Meno" value="Divák" style="max-width:95px;" maxlength="18" />
+            <input type="text" id="chatInput" placeholder="Napíš správu do chatu..." maxlength="160" />
+            <button type="submit" class="btn btn-cyan">Poslať</button>
+          </form>
         </div>
       </div>
     </section>
@@ -201,37 +233,38 @@
     <section id="view-studio" class="view-section">
       <div id="studioLockScreen" class="rainbow-border lock-card">
         <div class="lock-icon">🔐</div>
-        <h2 id="lockTitle">VSTUP DO GITHUB TV ŠTÚDIA</h2>
-        <p style="color:#c8c2ea; font-size:0.88rem; margin-bottom:16px; line-height:1.45;">
-          Zadaj svoje údaje z GitHubu (Token vytvoríš na <strong>github.com/settings/tokens</strong> s právom <code>repo</code>). Token je uložený iba u teba v prehliadači.
+        <h2 id="lockTitle">PRVÉ NASTAVENIE ADMIN ÚČTU</h2>
+        <p id="lockSubtitle" style="color:#c8c2ea; font-size:0.9rem; margin-bottom:18px;">
+          Vyber si WSS Cloud URL a nastav si meno (predvolené: admin) + heslo.
         </p>
 
-        <form onsubmit="unlockGitHubStudio(event)" style="display:flex; flex-direction:column; gap:11px; text-align:left;">
-          <div class="field-grid" style="margin:0;">
-            <div>
-              <label style="font-size:0.78rem; color:#00f7ff;">GitHub Meno (Owner):</label>
-              <input type="text" id="ghOwnerInput" required placeholder="tvoje-github-meno" />
+        <form onsubmit="submitAdminAuth(event)" style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+          <div>
+            <label style="font-size:0.8rem; color:#00f7ff;">1. WSS Cloud URL (ihneď pripravené):</label>
+            <select id="brokerPresetSelect" onchange="onBrokerPresetChange()" style="margin-top:4px;">
+              <option value="wss://broker.emqx.io:8084/mqtt">EMQX Cloud WSS (wss://broker.emqx.io:8084/mqtt)</option>
+              <option value="wss://broker.connectmq.com:8084/mqtt">ConnectMQ WSS (wss://broker.connectmq.com:8084/mqtt)</option>
+              <option value="wss://broker.hivemq.com:8884/mqtt">HiveMQ Cloud WSS (wss://broker.hivemq.com:8884/mqtt)</option>
+              <option value="custom">Vlastná WSS URL (wss://...)</option>
+            </select>
+          </div>
+          <div id="customBrokerBox" style="display:none; flex-direction:column; gap:8px;">
+            <input type="text" id="customBrokerUrl" placeholder="wss://broker.connectmq.com:8084/mqtt" />
+            <div class="field-grid" style="margin:0;">
+              <input type="text" id="customBrokerUser" placeholder="Username (voliteľné)" />
+              <input type="password" id="customBrokerPass" placeholder="Password (voliteľné)" />
             </div>
-            <div>
-              <label style="font-size:0.78rem; color:#00f7ff;">GitHub Repozitár:</label>
-              <input type="text" id="ghRepoInput" required placeholder="nazov-repozitara" />
-            </div>
+            <button type="button" class="btn btn-cyan" onclick="applyCustomBroker()">🔌 Pripojiť túto WSS URL</button>
           </div>
           <div>
-            <label style="font-size:0.78rem; color:#ff00d4;">GitHub Personal Access Token (PAT):</label>
-            <input type="password" id="ghTokenInput" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+            <label style="font-size:0.8rem; color:#b8ff00;">2. Prihlasovacie Meno (predvolené: admin):</label>
+            <input type="text" id="studioUserInput" value="admin" placeholder="admin" required style="margin-top:4px;" />
           </div>
-          <div class="field-grid" style="margin:0;">
-            <div>
-              <label style="font-size:0.78rem; color:#b8ff00;">Admin Meno:</label>
-              <input type="text" id="adminUserInput" value="admin" required />
-            </div>
-            <div>
-              <label style="font-size:0.78rem; color:#b8ff00;">Admin Heslo:</label>
-              <input type="password" id="adminPassInput" placeholder="Tvoje heslo..." required />
-            </div>
+          <div>
+            <label style="font-size:0.8rem; color:#ff00d4;" id="passLabel">3. Heslo (min. 4 znaky):</label>
+            <input type="password" id="studioPasswordInput" placeholder="Zadaj heslo..." required style="margin-top:4px;" />
           </div>
-          <button type="submit" class="btn btn-neon" style="width:100%; padding:13px;">🔓 PRIHLÁSIŤ A ODOMKNÚŤ ŠTÚDIO</button>
+          <button type="submit" id="authSubmitBtn" class="btn btn-neon" style="width:100%; padding:13px;">💾 ULOŽIŤ A VSTÚPIŤ</button>
         </form>
         <div id="lockError" class="lock-error"></div>
       </div>
@@ -239,8 +272,8 @@
       <div id="studioDashboard" style="display:none;">
         <div class="rainbow-border studio-topbar">
           <div>
-            <strong style="color:var(--lime); font-family:'Syne', sans-serif; font-size:1.1rem;">✅ GITHUB TV ŠTÚDIO (<span id="loggedRepoLabel"></span>)</strong>
-            <div style="font-size:0.8rem; color:#bfb8e4;">Všetko vysiela priamo cez GitHub servery • Pôvodný čistý zvuk</div>
+            <strong style="color:var(--lime); font-family:'Syne', sans-serif; font-size:1.1rem;">✅ ŠTÚDIO ODOMKNUTÉ (<span id="loggedUserLabel">admin</span>)</strong>
+            <div style="font-size:0.8rem; color:#bfb8e4;" id="activeBrokerLabel">WSS Cloud Databáza Online</div>
           </div>
           <div class="btn-row" style="margin:0;">
             <button class="btn btn-cyan" onclick="copyShareLink()">📋 Kopírovať odkaz pre divákov</button>
@@ -250,7 +283,7 @@
 
         <div class="studio-grid">
           <div class="rainbow-border panel">
-            <h2>🎬 NAHRAŤ SÚBOR ALEBO PODCAST NA GITHUB</h2>
+            <h2>🎬 NAHRAŤ MP4 / MP3 SÚBOR DO VYSIELANIA</h2>
             <div class="studio-preview-box">
               <video id="studioFilePreview" controls playsinline></video>
               <video id="studioCamPreview" autoplay playsinline muted></video>
@@ -259,12 +292,23 @@
             <div class="progress-bar-bg" id="uploadProgressBox">
               <div class="progress-bar-fill" id="uploadProgressFill"></div>
             </div>
-            <div id="uploadStatusText" style="font-family:'JetBrains Mono', monospace; font-size:0.82rem; color:var(--cyan); margin-bottom:10px;"></div>
+            <div id="uploadStatusText" style="font-family:'JetBrains Mono', monospace; font-size:0.8rem; color:var(--cyan); margin-bottom:10px;"></div>
 
             <div class="btn-row">
-              <button class="btn btn-neon" onclick="document.getElementById('broadcastFileInput').click()">📁 Nahrať súbor (MP4 / MP3 do 25 MB)</button>
+              <button class="btn btn-neon" onclick="document.getElementById('broadcastFileInput').click()">📁 Nahrať súbor (MP4 / MP3)</button>
               <button id="recPodcastBtn" class="btn btn-cyan" onclick="toggleRecordPodcast()">🎙️ Nahrať Podcast (Kamera + Mic)</button>
+              <button id="liveWssBtn" class="btn btn-lime" onclick="toggleLiveWssMicCam()">🔴 Živo cez Mikrofón + Kameru</button>
               <input type="file" id="broadcastFileInput" multiple accept="video/*,audio/*" style="display:none" onchange="handleFilesSelected(this)" />
+            </div>
+
+            <div class="field-grid">
+              <div>
+                <label style="font-size:0.8rem; color:#c8c2ea;">Alebo priama URL súboru (MP4/MP3 z webu):</label>
+                <input type="text" id="directMediaUrlInput" placeholder="https://.../video.mp4" />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button class="btn btn-ghost" style="width:100%;" onclick="broadcastDirectUrl()">🔗 Vysielať z URL</button>
+              </div>
             </div>
 
             <div class="field-grid">
@@ -273,12 +317,12 @@
                 <input type="text" id="studioTickerInput" placeholder="YouTuberi, DJ sety, Speváci novinky..." />
               </div>
               <div style="display:flex; align-items:flex-end;">
-                <button class="btn btn-cyan" style="width:100%;" onclick="updateTickerGitHub()">💾 Uložiť lištu na GitHub</button>
+                <button class="btn btn-cyan" style="width:100%;" onclick="updateTickerCloud()">💾 Uložiť lištu do WSS Cloudu</button>
               </div>
             </div>
 
             <div class="notice">
-              <strong>Ako to funguje na GitHube:</strong> Nahráš MP4/MP3 alebo Podcast priamo sem → uloží sa na tvoj GitHub a hneď sa prehráva divákom so 100 % čistým zvukom. Keď nahráš iný súbor alebo klikneš STOP, starý súbor sa z GitHubu <strong>okamžite vymaže</strong>.
+              <strong>Iba WSS Cloud (nič sa neukladá na GitHub):</strong> Súbor sa prenesie k divákom priamo cez tvoju `wss://` URL a prehrá sa so 100 % pôvodným zvukom. Keď nahráš iný súbor alebo dáš STOP, predošlý sa ihneď vymaže.
             </div>
           </div>
 
@@ -293,7 +337,7 @@
 
             <div class="timer-box" id="studioTimerDisplay">PRIPRAVENÉ</div>
             <div class="btn-row">
-              <button class="btn btn-danger" style="flex:1;" onclick="stopBroadcast()">⏹️ STOP KANÁL (VYMAZAŤ Z GITHUBU)</button>
+              <button class="btn btn-danger" style="flex:1;" onclick="stopBroadcast()">⏹️ STOP KANÁL (VYMAZAŤ)</button>
             </div>
 
             <hr style="border-color:rgba(255,255,255,0.12); margin:14px 0;">
@@ -316,13 +360,13 @@
             </div>
             <button class="btn btn-danger" style="width:100%; margin-bottom:12px;" onclick="stopActiveAd()">⏭️ Ukončiť aktuálnu reklamu hneď</button>
 
-            <h3>📟 GITHUB DENNÍK</h3>
-            <div class="log-box" id="ghLogBox"></div>
+            <h3>📟 WSS CLOUD DENNÍK</h3>
+            <div class="log-box" id="wssLogBox"></div>
           </div>
         </div>
 
         <div class="rainbow-border panel">
-          <h2>📢 12 TV REKLÁM (ULOŽENÉ NA GITHUB REPOZITÁRI)</h2>
+          <h2>📢 12 TV REKLÁM (ULOŽENÉ V WSS CLOUDE)</h2>
           <div class="ads-grid" id="adsGrid"></div>
         </div>
       </div>
@@ -331,72 +375,123 @@
 
   <script>
     const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+    const DEFAULT_BROKER = "wss://broker.emqx.io:8084/mqtt";
+    const FALLBACK_BROKERS = [
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.connectmq.com:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt"
+    ];
 
-    function detectGitHubInfo() {
-      const q = new URLSearchParams(window.location.search);
-      let owner = q.get("owner") || localStorage.getItem("prism_gh_owner") || "";
-      let repo = q.get("repo") || localStorage.getItem("prism_gh_repo") || "";
-      if (!owner && location.hostname.endsWith(".github.io")) {
-        owner = location.hostname.split(".")[0];
-        const seg = location.pathname.split("/").filter(Boolean)[0];
-        repo = seg || location.hostname;
-      }
-      return { owner, repo };
-    }
+    const qParams = new URLSearchParams(window.location.search);
+    const cleanPath = location.pathname.replace(/\/index\.html?$/i, "/");
+    const NS = qParams.get("ns") || ("prismtv_" + btoa(unescape(encodeURIComponent((location.host || "local") + cleanPath))).replace(/[^a-zA-Z0-9]/g, "").slice(0, 14));
 
     const CHANNELS_FALLBACK = [
-      { id: 1, code: "CH 01", name: "HYPERGLITCH TV", genre: "HERNÝ KANÁL • GAMEPLAY & ESPORT", isLive: false, startedAt: 0, endsAt: 0, ticker: "HYPERGLITCH TV: Herné videá na GitHub TV!", activeAdSlot: 0, adEndsAt: 0, fileUrl: "", filePath: "", mime: "", durationSec: 0, filename: "" },
-      { id: 2, code: "CH 02", name: "CHROMAPULSE", genre: "NORMÁLNY KANÁL • ZÁBAVA, VLOGY & MIX", isLive: false, startedAt: 0, endsAt: 0, ticker: "CHROMAPULSE: Denné vysielanie, hudba a zábava.", activeAdSlot: 0, adEndsAt: 0, fileUrl: "", filePath: "", mime: "", durationSec: 0, filename: "" },
-      { id: 3, code: "CH 03", name: "VOX & VINYL", genre: "PODCAST • YOUTUBERI, DJ & SPEVÁCI SPRÁVY", isLive: false, startedAt: 0, endsAt: 0, ticker: "VOX & VINYL PODCAST: Správy o YouTuberoch, DJoch a Spevákoch!", activeAdSlot: 0, adEndsAt: 0, fileUrl: "", filePath: "", mime: "", durationSec: 0, filename: "" }
+      { id: 1, code: "CH 01", name: "HYPERGLITCH TV", genre: "HERNÝ KANÁL • GAMEPLAY & ESPORT", isLive: false, mode: "file", startedAt: 0, endsAt: 0, ticker: "HYPERGLITCH TV: Herné videá a live streamy!", activeAdSlot: 0, adEndsAt: 0, fileId: "", fileUrl: "", mime: "", totalChunks: 0, durationSec: 0, filename: "" },
+      { id: 2, code: "CH 02", name: "CHROMAPULSE", genre: "NORMÁLNY KANÁL • ZÁBAVA, VLOGY & MIX", isLive: false, mode: "file", startedAt: 0, endsAt: 0, ticker: "CHROMAPULSE: Denné vysielanie, hudba a zábava.", activeAdSlot: 0, adEndsAt: 0, fileId: "", fileUrl: "", mime: "", totalChunks: 0, durationSec: 0, filename: "" },
+      { id: 3, code: "CH 03", name: "VOX & VINYL", genre: "PODCAST • YOUTUBERI, DJ & SPEVÁCI SPRÁVY", isLive: false, mode: "file", startedAt: 0, endsAt: 0, ticker: "VOX & VINYL PODCAST: Správy o YouTuberoch, DJoch a Spevákoch!", activeAdSlot: 0, adEndsAt: 0, fileId: "", fileUrl: "", mime: "", totalChunks: 0, durationSec: 0, filename: "" }
     ];
     const ADS_FALLBACK = Array.from({ length: 12 }, (_, i) => ({
       slot: i + 1, title: `TV Reklama #${i + 1}`, brand: "PRISM PARTNER", imageUrl: "", durationSec: 15, enabled: true
     }));
 
+    function openIdb() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open("PrismWssCloudCache", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("kv");
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function idbGet(k) {
+      const db = await openIdb();
+      return new Promise((res, rej) => {
+        const r = db.transaction("kv", "readonly").objectStore("kv").get(k);
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    }
+    async function idbSet(k, v) {
+      const db = await openIdb();
+      return new Promise((res, rej) => {
+        const r = db.transaction("kv", "readwrite").objectStore("kv").put(v, k);
+        r.onsuccess = () => res(); r.onerror = () => rej(r.error);
+      });
+    }
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text || "")));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    function uint8ToBase64(u8) {
+      let bin = "";
+      for (let i = 0; i < u8.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+    function base64ToUint8(b64) {
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    }
+
     const state = {
-      owner: "", repo: "", branch: "main", token: "",
-      adminHash: null, // { user, passHash }
+      mqttClient: null,
+      brokerUrl: qParams.get("broker") || localStorage.getItem("prism_mqtt_broker") || DEFAULT_BROKER,
+      brokerUser: localStorage.getItem("prism_mqtt_user") || "",
+      brokerPass: localStorage.getItem("prism_mqtt_pass") || "",
+      clientId: "prism_" + Math.random().toString(36).slice(2, 10),
+      connected: false,
+      cloudAdmin: null,
       studioUnlocked: false,
       tvPower: true,
       selectedChannel: 1,
       channels: structuredClone(CHANNELS_FALLBACK),
       ads: structuredClone(ADS_FALLBACK),
-      loadedStreamUrl: "",
+      presenceMap: new Map(),
+      viewers: { 1: 0, 2: 0, 3: 0 },
+      loadedFileKey: "",
       autoAdsEnabled: false, autoAdTimer: null, autoAdIndex: 0
     };
 
-    let studioQueue = [], studioQueueIdx = -1, queueNextTimer = null;
-    let podRecorder = null, podStream = null, podChunks = [], isRecordingPod = false;
+    // Štúdio dočasné súbory v RAM (predošlý sa okamžite maže)
+    const studioFiles = new Map(); // chId -> { fileId, chunks: [b64...] }
+    const activeSendTimers = new Map(); // chId -> timerId
+    let studioQueue = [], studioQueueIdx = -1, queueNextTimer = null, previewBlobUrl = "";
 
-    function utf8ToBase64(str) {
-      return btoa(unescape(encodeURIComponent(str)));
-    }
-    async function sha256(text) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text || "")));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-    function fileToBase64(file) {
-      return new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(String(r.result).split(",")[1]);
-        r.onerror = rej;
-        r.readAsDataURL(file);
-      });
-    }
+    // Divák príjem blokov z WSS
+    const viewerRecv = new Map(); // fileId -> { chunks: [], received: 0, total: 0, blobUrl: "" }
+    let missingCheckTimer = null;
+
+    // Podcast & Živý WSS
+    let podRecorder = null, podStream = null, podChunks = [], isRecordingPod = false;
+    let liveWssStream = null, liveWssTimer = null, liveWssCtx = null, liveWssPcm = [], liveWssSamples = 0, isLiveWss = false;
+    let viewerAudioCtx = null, nextAudioTime = 0;
+    const liveRelayImg = new Image();
 
     window.addEventListener("DOMContentLoaded", async () => {
-      const info = detectGitHubInfo();
-      state.owner = info.owner;
-      state.repo = info.repo;
-      document.getElementById("ghOwnerInput").value = state.owner;
-      document.getElementById("ghRepoInput").value = state.repo;
-      document.getElementById("ghTokenInput").value = localStorage.getItem("prism_gh_token") || "";
+      const localAdmin = await idbGet("admin_auth");
+      if (localAdmin) state.cloudAdmin = localAdmin;
+      const localAds = await idbGet("ads_list");
+      if (Array.isArray(localAds) && localAds.length === 12) state.ads = localAds;
+
+      const sel = document.getElementById("brokerPresetSelect");
+      if (FALLBACK_BROKERS.includes(state.brokerUrl)) sel.value = state.brokerUrl;
+      else {
+        sel.value = "custom";
+        document.getElementById("customBrokerBox").style.display = "flex";
+        document.getElementById("customBrokerUrl").value = state.brokerUrl;
+        document.getElementById("customBrokerUser").value = state.brokerUser;
+        document.getElementById("customBrokerPass").value = state.brokerPass;
+      }
 
       document.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
+      syncLockScreenMode();
       renderChannelsBar();
+      connectMqtt(state.brokerUrl, state.brokerUser, state.brokerPass);
 
-      await fetchStateFromGitHub(true);
-      setInterval(() => fetchStateFromGitHub(false), 15000);
+      setInterval(sendPresenceHeartbeat, 20000);
       setInterval(updateUIAndAutoExpire, 500);
     });
 
@@ -404,166 +499,238 @@
       try {
         const p = document.getElementById("tvStreamPlayer");
         if (p && p.src) { p.muted = false; p.volume = 1.0; p.play().catch(() => {}); }
+        if (viewerAudioCtx && viewerAudioCtx.state === "suspended") viewerAudioCtx.resume();
         document.getElementById("unmuteBtn").style.display = "none";
       } catch {}
     }
 
-    // =========================================================================
-    // ČÍTANIE STAVU Z GITHUBU (PRE DIVÁKOV BEZ TOKENU)
-    // =========================================================================
-    async function fetchStateFromGitHub(preferApi = false) {
-      let data = null;
-      if (preferApi && state.owner && state.repo) {
-        try {
-          const headers = { "Accept": "application/vnd.github.raw" };
-          if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
-          const r = await fetch(`https://api.github.com/repos/${state.owner}/${state.repo}/contents/tv-state.json?t=${Date.now()}`, { headers });
-          if (r.ok) data = await r.json();
-        } catch {}
-      }
-      if (!data) {
-        try {
-          const r = await fetch(`./tv-state.json?t=${Date.now()}`);
-          if (r.ok) data = await r.json();
-        } catch {}
-      }
-      if (data) applyStateData(data);
+    function promptWssUrl() {
+      const val = prompt("Zadaj svoju WSS Cloud URL (napr. wss://broker.connectmq.com:8084/mqtt):", state.brokerUrl);
+      if (!val) return;
+      if (!val.startsWith("wss://") && !val.startsWith("ws://")) return alert("Adresa musí začínať na wss://");
+      localStorage.setItem("prism_mqtt_broker", val.trim());
+      connectMqtt(val.trim(), "", "");
     }
 
-    function applyStateData(data) {
-      state.tvPower = Boolean(data.tvPower);
-      if (data.adminHash) state.adminHash = data.adminHash;
-      if (Array.isArray(data.channels)) state.channels = data.channels;
-      if (Array.isArray(data.ads)) state.ads = data.ads;
-
-      renderChannelsBar();
-      updatePowerUI();
-      syncViewerPlayback();
-      if (state.studioUnlocked) {
-        const grid = document.getElementById("adsGrid");
-        if (grid && !grid.contains(document.activeElement)) renderAdsGrid();
+    function onBrokerPresetChange() {
+      const val = document.getElementById("brokerPresetSelect").value;
+      const box = document.getElementById("customBrokerBox");
+      if (val === "custom") box.style.display = "flex";
+      else {
+        box.style.display = "none";
+        localStorage.setItem("prism_mqtt_broker", val);
+        localStorage.setItem("prism_mqtt_user", "");
+        localStorage.setItem("prism_mqtt_pass", "");
+        connectMqtt(val, "", "");
       }
     }
 
-    // =========================================================================
-    // ZÁPIS DO GITHUB REPOZITÁRA (CEZ GITHUB REST API)
-    // =========================================================================
-    async function ghApi(path, method = "GET", body = null) {
-      const res = await fetch(`https://api.github.com/repos/${state.owner}/${state.repo}${path}`, {
-        method,
-        headers: {
-          "Authorization": `Bearer ${state.token}`,
-          "Accept": "application/vnd.github+json",
-          ...(body ? { "Content-Type": "application/json" } : {})
-        },
-        ...(body ? { body: JSON.stringify(body) } : {})
-      });
-      return res;
+    function applyCustomBroker() {
+      const url = document.getElementById("customBrokerUrl").value.trim();
+      const u = document.getElementById("customBrokerUser").value.trim();
+      const p = document.getElementById("customBrokerPass").value;
+      if (!url.startsWith("wss://") && !url.startsWith("ws://")) return alert("Adresa musí začínať na wss://");
+      localStorage.setItem("prism_mqtt_broker", url);
+      localStorage.setItem("prism_mqtt_user", u);
+      localStorage.setItem("prism_mqtt_pass", p);
+      connectMqtt(url, u, p);
     }
 
-    async function ghPutFile(filePath, base64Content, message) {
-      let sha = null;
-      const check = await ghApi(`/contents/${filePath}?ref=${state.branch}`);
-      if (check.ok) {
-        const meta = await check.json();
-        sha = meta.sha;
-      }
-      const res = await ghApi(`/contents/${filePath}`, "PUT", {
-        message,
-        content: base64Content,
-        branch: state.branch,
-        ...(sha ? { sha } : {})
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `GitHub API chyba ${res.status}`);
-      }
-      return await res.json();
+    // Bezpečné limity podľa vybraného brokera (connectmq = 64KB / 10 msg/s)
+    function getSafeChunkConfig() {
+      if (state.brokerUrl.includes("connectmq")) return { binSize: 32 * 1024, delayMs: 185 };
+      return { binSize: 120 * 1024, delayMs: 185 };
     }
 
-    async function ghDeleteFile(filePath, message) {
-      if (!filePath) return;
-      try {
-        const check = await ghApi(`/contents/${filePath}?ref=${state.branch}`);
-        if (!check.ok) return;
-        const meta = await check.json();
-        await ghApi(`/contents/${filePath}`, "DELETE", {
-          message, sha: meta.sha, branch: state.branch
+    // =========================================================================
+    // MQTT WSS CLOUD PRIPOJENIE
+    // =========================================================================
+    function connectMqtt(brokerUrl, username = "", password = "") {
+      if (state.mqttClient) { try { state.mqttClient.end(true); } catch {} }
+      state.brokerUrl = brokerUrl; state.brokerUser = username; state.brokerPass = password;
+      updateWsPill("warn", "WSS: PRIPÁJAM...");
+
+      const opts = { clientId: state.clientId, clean: true, protocolVersion: 4, keepalive: 45, reconnectPeriod: 3500 };
+      if (username) opts.username = username;
+      if (password) opts.password = password;
+
+      const client = mqtt.connect(brokerUrl, opts);
+      state.mqttClient = client;
+
+      client.on("connect", () => {
+        state.connected = true;
+        updateWsPill("ok", "WSS: ONLINE");
+        const lbl = document.getElementById("activeBrokerLabel");
+        if (lbl) lbl.textContent = "WSS URL: " + brokerUrl;
+        logWss("Pripojené k " + brokerUrl);
+
+        client.subscribe([
+          `prismtv/${NS}/config/admin`,
+          `prismtv/${NS}/state`,
+          `prismtv/${NS}/ad/+`,
+          `prismtv/${NS}/presence`,
+          `prismtv/${NS}/chat/+`,
+          `prismtv/${NS}/req`,
+          `prismtv/${NS}/fchunk/+`,
+          `prismtv/${NS}/live/+`
+        ], { qos: 0 }, () => {
+          sendPresenceHeartbeat();
+          syncViewerPlayback();
         });
-      } catch {}
+      });
+
+      client.on("message", async (topic, payload) => {
+        let data;
+        try { data = JSON.parse(new TextDecoder().decode(payload)); } catch { return; }
+
+        if (topic === `prismtv/${NS}/config/admin`) {
+          if (data?.user && data?.passHash) {
+            state.cloudAdmin = data;
+            await idbSet("admin_auth", data);
+            syncLockScreenMode();
+          }
+          return;
+        }
+
+        if (topic === `prismtv/${NS}/state`) {
+          state.tvPower = Boolean(data.tvPower);
+          if (Array.isArray(data.channels)) state.channels = data.channels;
+          renderChannelsBar();
+          updatePowerUI();
+          syncViewerPlayback();
+          return;
+        }
+
+        if (topic.startsWith(`prismtv/${NS}/ad/`)) {
+          const slot = Number(topic.split("/").pop());
+          if (slot >= 1 && slot <= 12 && data) {
+            state.ads[slot - 1] = data;
+            await idbSet("ads_list", state.ads);
+            if (state.studioUnlocked) {
+              const grid = document.getElementById("adsGrid");
+              if (grid && !grid.contains(document.activeElement)) renderAdsGrid();
+            }
+          }
+          return;
+        }
+
+        if (topic === `prismtv/${NS}/presence`) {
+          if (data?.clientId) {
+            if (data.ch === 0) state.presenceMap.delete(data.clientId);
+            else state.presenceMap.set(data.clientId, { ch: Number(data.ch), ts: Date.now() });
+            recountViewers();
+          }
+          return;
+        }
+
+        if (topic.startsWith(`prismtv/${NS}/chat/`)) {
+          const chId = Number(topic.split("/").pop());
+          if (chId === state.selectedChannel && data.fromId !== state.clientId) appendChat(data.user, data.text);
+          return;
+        }
+
+        if (topic === `prismtv/${NS}/req`) {
+          handleStudioChunkRequest(data);
+          return;
+        }
+
+        if (topic.startsWith(`prismtv/${NS}/fchunk/`)) {
+          const chId = Number(topic.split("/").pop());
+          if (chId === state.selectedChannel) handleIncomingFileChunk(data);
+          return;
+        }
+
+        if (topic.startsWith(`prismtv/${NS}/live/`)) {
+          const chId = Number(topic.split("/").pop());
+          if (chId === state.selectedChannel && state.tvPower && data.fromId !== state.clientId) {
+            handleLiveWssPacket(data);
+          }
+        }
+      });
+
+      client.on("offline", () => { state.connected = false; updateWsPill("warn", "WSS: PRIPÁJAM..."); });
+      client.on("error", (err) => logWss("WSS chyba: " + (err?.message || err)));
     }
 
-    async function saveTvStateToGitHub() {
-      const payload = {
-        tvPower: state.tvPower,
-        adminHash: state.adminHash,
-        channels: state.channels,
-        ads: state.ads,
-        updatedAt: Date.now()
-      };
-      await ghPutFile("tv-state.json", utf8ToBase64(JSON.stringify(payload, null, 2)), "Aktualizácia TV vysielania");
+    function pubMqtt(topic, obj, retain = false, qos = 0) {
+      if (state.mqttClient && state.connected) {
+        state.mqttClient.publish(topic, JSON.stringify(obj), { qos, retain });
+      }
     }
+
+    function sendPresenceHeartbeat() {
+      if (!state.connected) return;
+      pubMqtt(`prismtv/${NS}/presence`, { clientId: state.clientId, ch: state.selectedChannel }, false, 0);
+    }
+
+    function recountViewers() {
+      const now = Date.now();
+      const counts = { 1: 0, 2: 0, 3: 0 };
+      for (const [id, info] of state.presenceMap.entries()) {
+        if (now - info.ts > 48000) state.presenceMap.delete(id);
+        else if (counts[info.ch] !== undefined) counts[info.ch]++;
+      }
+      state.viewers = counts;
+      renderChannelsBar();
+      const ch = state.channels.find(c => c.id === state.selectedChannel);
+      if (ch) document.getElementById("hudViewersTag").textContent = `👁️ ${state.viewers[ch.id] || 0} divákov`;
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (state.connected) pubMqtt(`prismtv/${NS}/presence`, { clientId: state.clientId, ch: 0 }, false, 0);
+    });
 
     // =========================================================================
     // ADMIN PRIHLÁSENIE
     // =========================================================================
-    async function unlockGitHubStudio(e) {
+    function syncLockScreenMode() {
+      const t = document.getElementById("lockTitle"), s = document.getElementById("lockSubtitle"), p = document.getElementById("passLabel"), b = document.getElementById("authSubmitBtn");
+      if (!state.cloudAdmin) {
+        t.textContent = "🆕 PRVÉ NASTAVENIE ADMIN ÚČTU";
+        s.textContent = "Zvoľ si meno (predvolené: admin) a heslo. Uloží sa do WSS Cloud databázy.";
+        p.textContent = "3. Zvoľ si Heslo (min. 4 znaky):";
+        b.textContent = "💾 ULOŽIŤ DO WSS CLOUDU";
+      } else {
+        t.textContent = "🔐 PRIHLÁSENIE DO TV ŠTÚDIA";
+        s.textContent = "Zadaj svoje prihlasovacie meno a heslo.";
+        p.textContent = "3. Tvoje Heslo:";
+        b.textContent = "🔓 ODOMKNÚŤ ŠTÚDIO";
+      }
+    }
+
+    async function submitAdminAuth(e) {
       e.preventDefault();
       const err = document.getElementById("lockError"); err.textContent = "";
-      const owner = document.getElementById("ghOwnerInput").value.trim();
-      const repo = document.getElementById("ghRepoInput").value.trim();
-      const token = document.getElementById("ghTokenInput").value.trim();
-      const user = document.getElementById("adminUserInput").value.trim();
-      const pass = document.getElementById("adminPassInput").value;
-
-      if (pass.length < 4) { err.textContent = "Heslo musí mať aspoň 4 znaky."; return; }
-
-      state.owner = owner; state.repo = repo; state.token = token;
-      localStorage.setItem("prism_gh_owner", owner);
-      localStorage.setItem("prism_gh_repo", repo);
-      localStorage.setItem("prism_gh_token", token);
-
-      // Overíme GitHub token & prístup k repozitáru
-      const r = await ghApi("");
-      if (!r.ok) {
-        err.textContent = "❌ Neplatný GitHub Token alebo zlý názov repozitára.";
+      const u = document.getElementById("studioUserInput").value.trim();
+      const p = document.getElementById("studioPasswordInput").value;
+      if (u.length < 2 || p.length < 4) { err.textContent = "Meno (min 2) a heslo (min 4) sú povinné."; return; }
+      const h = await sha256(p);
+      if (!state.cloudAdmin) {
+        state.cloudAdmin = { user: u, passHash: h };
+        await idbSet("admin_auth", state.cloudAdmin);
+        pubMqtt(`prismtv/${NS}/config/admin`, state.cloudAdmin, true, 1);
+      } else if (u !== state.cloudAdmin.user || h !== state.cloudAdmin.passHash) {
+        err.textContent = "❌ Nesprávne meno alebo heslo!";
+        document.getElementById("studioPasswordInput").value = "";
         return;
       }
-      const repoInfo = await r.json();
-      state.branch = repoInfo.default_branch || "main";
-      if (!repoInfo.permissions?.push) {
-        err.textContent = "❌ Tento Token nemá právo zapisovať do repozitára (zaškrtni 'repo').";
-        return;
-      }
-
-      await fetchStateFromGitHub(true);
-      const h = await sha256(pass);
-
-      if (!state.adminHash) {
-        state.adminHash = { user, passHash: h };
-        await saveTvStateToGitHub();
-      } else if (state.adminHash.user !== user || state.adminHash.passHash !== h) {
-        err.textContent = "❌ Nesprávne Admin meno alebo heslo!";
-        return;
-      }
-
       state.studioUnlocked = true;
-      document.getElementById("loggedRepoLabel").textContent = `${state.owner}/${state.repo}`;
+      document.getElementById("loggedUserLabel").textContent = u;
       document.getElementById("studioLockScreen").style.display = "none";
       document.getElementById("studioDashboard").style.display = "block";
       renderAdsGrid();
-      logGh("Štúdio prihlásené k GitHub repozitáru.");
     }
 
     function lockStudio() {
       state.studioUnlocked = false;
-      document.getElementById("adminPassInput").value = "";
+      document.getElementById("studioPasswordInput").value = "";
       document.getElementById("studioDashboard").style.display = "none";
       document.getElementById("studioLockScreen").style.display = "block";
+      syncLockScreenMode();
     }
 
     // =========================================================================
-    // NAHRANIE SÚBORU (MP4 / MP3) A VYMAZANIE STARÉHO Z GITHUBU
+    // PRENOS SÚBORU (MP4 / MP3) CEZ WSS CLOUD (100 % ORIGINÁLNY ZVUK)
     // =========================================================================
     function getMediaDuration(file) {
       return new Promise((resolve) => {
@@ -581,219 +748,246 @@
     function handleFilesSelected(input) {
       const files = Array.from(input.files || []);
       if (!files.length) return;
-      studioQueue = files;
-      studioQueueIdx = 0;
+      studioQueue = files; studioQueueIdx = 0;
       input.value = "";
-      uploadAndBroadcastFile(studioQueue[0]);
+      prepareAndBroadcastFile(studioQueue[0]);
     }
 
-    async function uploadAndBroadcastFile(file) {
-      if (!state.studioUnlocked) return;
-      if (file.size > 25 * 1024 * 1024) {
-        alert("GitHub cez prehliadač podporuje súbory do 25 MB. Skús menšie video alebo MP3.");
-        return;
-      }
+    async function prepareAndBroadcastFile(file) {
+      if (!state.studioUnlocked || !state.connected) return alert("WSS nie je pripojené.");
+      if (file.size > 20 * 1024 * 1024) return alert("Odporúčaný limit súboru cez verejný WSS broker je do 20 MB.");
+      if (isLiveWss) toggleLiveWssMicCam();
       clearTimeout(queueNextTimer);
 
       const chId = Number(document.getElementById("studioChannelSelect").value);
       const preview = document.getElementById("studioFilePreview");
       const camPrev = document.getElementById("studioCamPreview");
       camPrev.style.display = "none"; preview.style.display = "block";
-      preview.src = URL.createObjectURL(file);
+      if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+      previewBlobUrl = URL.createObjectURL(file);
+      preview.src = previewBlobUrl;
+      preview.muted = false; preview.volume = 0.7;
       preview.play().catch(() => {});
 
       const pBox = document.getElementById("uploadProgressBox");
       const pFill = document.getElementById("uploadProgressFill");
       const pText = document.getElementById("uploadStatusText");
-      pBox.style.display = "block"; pFill.style.width = "25%";
-      pText.textContent = `Pripravujem ${file.name} pre GitHub...`;
+      pBox.style.display = "block"; pFill.style.width = "35%";
+      pText.textContent = `Pripravujem ${file.name}...`;
 
-      try {
-        const dur = await getMediaDuration(file);
-        const b64 = await fileToBase64(file);
-        pFill.style.width = "60%";
-        pText.textContent = `Nahrávam na GitHub servery...`;
-
-        const ext = (file.name.split(".").pop() || "mp4").replace(/[^a-z0-9]/gi, "").slice(0, 6);
-        const newPath = `media/ch${chId}-${Date.now()}.${ext}`;
-        const ch = state.channels.find(c => c.id === chId);
-        const oldPath = ch.filePath;
-
-        await ghPutFile(newPath, b64, `Vysielanie CH0${chId}: ${file.name}`);
-        pFill.style.width = "85%";
-
-        // Okamžite vymažeme predošlý súbor z GitHubu!
-        if (oldPath && oldPath !== newPath) {
-          await ghDeleteFile(oldPath, `Vymazanie starého súboru z CH0${chId}`);
-        }
-
-        const now = Date.now();
-        ch.isLive = true;
-        ch.startedAt = now;
-        ch.endsAt = now + FOUR_HOURS_MS;
-        ch.filePath = newPath;
-        ch.fileUrl = `https://raw.githubusercontent.com/${state.owner}/${state.repo}/${state.branch}/${newPath}`;
-        ch.mime = file.type || "video/mp4";
-        ch.durationSec = dur;
-        ch.filename = file.name;
-
-        await saveTvStateToGitHub();
-        pFill.style.width = "100%";
-        pText.textContent = `🔴 VYSIELA SA NA GITHUB: ${file.name} (predošlý súbor vymazaný)`;
-        renderChannelsBar();
-        syncViewerPlayback();
-        logGh(`CH 0${chId} vysiela ${file.name}`);
-
-        if (studioQueue.length > 1 && dur > 1) {
-          queueNextTimer = setTimeout(() => {
-            studioQueueIdx = (studioQueueIdx + 1) % studioQueue.length;
-            uploadAndBroadcastFile(studioQueue[studioQueueIdx]);
-          }, dur * 1000);
-        }
-      } catch (err) {
-        pText.textContent = "❌ Chyba: " + err.message;
+      const dur = await getMediaDuration(file);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const { binSize } = getSafeChunkConfig();
+      const chunks = [];
+      for (let off = 0; off < bytes.length; off += binSize) {
+        chunks.push(uint8ToBase64(bytes.subarray(off, Math.min(bytes.length, off + binSize))));
       }
-    }
 
-    async function toggleRecordPodcast() {
-      const btn = document.getElementById("recPodcastBtn");
-      const preview = document.getElementById("studioFilePreview");
-      const camPrev = document.getElementById("studioCamPreview");
+      // Okamžite nahradí / vymaže predošlý súbor v RAM
+      const fileId = "f_" + Date.now();
+      studioFiles.set(chId, { fileId, chunks });
 
-      if (!isRecordingPod) {
-        try {
-          podStream = await navigator.mediaDevices.getUserMedia({ video: { width: 854, height: 480 }, audio: true });
-          preview.style.display = "none"; camPrev.style.display = "block";
-          camPrev.srcObject = podStream;
-          podChunks = [];
-          podRecorder = new MediaRecorder(podStream, {
-            mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus") ? "video/webm;codecs=vp8,opus" : "video/webm",
-            videoBitsPerSecond: 600000
-          });
-          podRecorder.ondataavailable = (e) => { if (e.data.size > 0) podChunks.push(e.data); };
-          podRecorder.onstop = async () => {
-            const blob = new Blob(podChunks, { type: "video/webm" });
-            const file = new File([blob], `podcast-${Date.now()}.webm`, { type: "video/webm" });
-            podStream.getTracks().forEach(t => t.stop());
-            studioQueue = [file]; studioQueueIdx = 0;
-            await uploadAndBroadcastFile(file);
-          };
-          podRecorder.start(500);
-          isRecordingPod = true;
-          btn.textContent = "⏹️ Ukončiť & Vysielať cez GitHub";
-          btn.className = "btn btn-danger";
-        } catch (err) {
-          alert("Chyba kamery/mikrofónu: " + err.message);
-        }
-      } else {
-        isRecordingPod = false;
-        btn.textContent = "🎙️ Nahrať Podcast (Kamera + Mic)";
-        btn.className = "btn btn-cyan";
-        podRecorder.stop();
-      }
-    }
-
-    async function stopBroadcast() {
-      clearTimeout(queueNextTimer);
-      studioQueue = []; studioQueueIdx = -1;
-      const chId = Number(document.getElementById("studioChannelSelect").value);
+      const now = Date.now();
       const ch = state.channels.find(c => c.id === chId);
-      const oldPath = ch.filePath;
-      ch.isLive = false; ch.startedAt = 0; ch.endsAt = 0; ch.activeAdSlot = 0; ch.adEndsAt = 0;
-      ch.fileUrl = ""; ch.filePath = ""; ch.filename = "";
-      if (oldPath) await ghDeleteFile(oldPath, `Stop vysielania CH0${chId}`);
-      await saveTvStateToGitHub();
-      document.getElementById("uploadStatusText").textContent = "Vysielanie zastavené a súbor vymazaný z GitHubu.";
+      ch.isLive = true; ch.mode = "file";
+      ch.startedAt = now; ch.endsAt = now + FOUR_HOURS_MS;
+      ch.fileId = fileId; ch.fileUrl = "";
+      ch.mime = file.type || "video/mp4";
+      ch.totalChunks = chunks.length;
+      ch.durationSec = dur; ch.filename = file.name;
+
+      publishTvState();
       renderChannelsBar();
-      syncViewerPlayback();
-      logGh(`CH 0${chId} zastavený a súbor vymazaný.`);
-    }
+      pFill.style.width = "100%";
+      pText.textContent = `🔴 VYSIELA SA LIVE: ${file.name} (predošlý súbor vymazaný)`;
+      logWss(`CH 0${chId} vysiela ${file.name} (${chunks.length} blokov)`);
 
-    async function setMasterPower(power) {
-      state.tvPower = Boolean(power);
-      if (!state.tvPower) {
-        clearTimeout(queueNextTimer); studioQueue = [];
-        for (const ch of state.channels) {
-          if (ch.filePath) await ghDeleteFile(ch.filePath, "Vypnutie celej TV");
-          ch.isLive = false; ch.startedAt = 0; ch.endsAt = 0; ch.activeAdSlot = 0; ch.adEndsAt = 0;
-          ch.fileUrl = ""; ch.filePath = ""; ch.filename = "";
-        }
+      if (studioQueue.length > 1 && dur > 1) {
+        queueNextTimer = setTimeout(() => {
+          studioQueueIdx = (studioQueueIdx + 1) % studioQueue.length;
+          prepareAndBroadcastFile(studioQueue[studioQueueIdx]);
+        }, dur * 1000);
       }
-      await saveTvStateToGitHub();
-      updatePowerUI(); renderChannelsBar(); syncViewerPlayback();
     }
 
-    async function updateTickerGitHub() {
+    function broadcastDirectUrl() {
+      const url = document.getElementById("directMediaUrlInput").value.trim();
+      if (!url) return alert("Zadaj URL na MP4 alebo MP3.");
       const chId = Number(document.getElementById("studioChannelSelect").value);
-      const ticker = document.getElementById("studioTickerInput").value.trim();
-      if (!ticker) return alert("Zadaj text.");
-      state.channels.find(c => c.id === chId).ticker = ticker.slice(0, 240);
-      await saveTvStateToGitHub();
-      syncViewerPlayback();
+      studioFiles.delete(chId);
+      const now = Date.now();
+      const ch = state.channels.find(c => c.id === chId);
+      ch.isLive = true; ch.mode = "url"; ch.startedAt = now; ch.endsAt = now + FOUR_HOURS_MS;
+      ch.fileId = "url_" + now; ch.fileUrl = url;
+      ch.mime = url.toLowerCase().includes(".mp3") ? "audio/mpeg" : "video/mp4";
+      ch.totalChunks = 0; ch.filename = url.split("/").pop() || "Stream";
+      publishTvState(); renderChannelsBar();
+      document.getElementById("uploadStatusText").textContent = "🔴 VYSIELA SA Z URL: " + url;
     }
 
-    // =========================================================================
-    // DIVÁCKY PREHRÁVAČ (PRIAMO Z GITHUBU)
-    // =========================================================================
+    function handleStudioChunkRequest(req) {
+      if (!state.studioUnlocked || !req?.fileId) return;
+      const entry = studioFiles.get(Number(req.chId));
+      if (!entry || entry.fileId !== req.fileId) return;
+
+      // Ak už beží posielanie celého súboru, nespúšťame duplicitnú slučku
+      if (req.kind === "NEED_FILE") {
+        if (activeSendTimers.has(req.chId)) return;
+        const indices = entry.chunks.map((_, i) => i);
+        sendChunkList(req.chId, entry.fileId, entry.chunks, indices);
+      } else if (req.kind === "NEED_MISSING" && Array.isArray(req.missing)) {
+        if (activeSendTimers.has(req.chId)) return;
+        sendChunkList(req.chId, entry.fileId, entry.chunks, req.missing.slice(0, 200));
+      }
+    }
+
+    function sendChunkList(chId, fileId, chunks, indices) {
+      const { delayMs } = getSafeChunkConfig();
+      let pos = 0;
+      const tid = setInterval(() => {
+        if (!state.connected || pos >= indices.length || studioFiles.get(chId)?.fileId !== fileId) {
+          clearInterval(tid);
+          activeSendTimers.delete(chId);
+          return;
+        }
+        const idx = indices[pos++];
+        pubMqtt(`prismtv/${NS}/fchunk/${chId}`, { fileId, idx, total: chunks.length, d: chunks[idx] }, false, 0);
+      }, delayMs);
+      activeSendTimers.set(chId, tid);
+    }
+
+    function handleIncomingFileChunk(pkt) {
+      const ch = state.channels.find(c => c.id === state.selectedChannel);
+      if (!ch || !ch.isLive || ch.fileId !== pkt.fileId) return;
+
+      let rec = viewerRecv.get(pkt.fileId);
+      if (!rec) {
+        rec = { chunks: new Array(pkt.total), received: 0, total: pkt.total, blobUrl: "" };
+        viewerRecv.set(pkt.fileId, rec);
+      }
+      if (!rec.chunks[pkt.idx]) {
+        rec.chunks[pkt.idx] = base64ToUint8(pkt.d);
+        rec.received++;
+      }
+
+      const pct = Math.round((rec.received / rec.total) * 100);
+      document.getElementById("viewerProgressWrap").style.display = "block";
+      document.getElementById("viewerProgressFill").style.width = pct + "%";
+      document.getElementById("viewerProgressText").textContent = `Načítavam vysielanie cez WSS: ${pct}%`;
+
+      if (rec.received >= rec.total && !rec.blobUrl) {
+        clearInterval(missingCheckTimer);
+        const blob = new Blob(rec.chunks, { type: ch.mime || "video/mp4" });
+        rec.blobUrl = URL.createObjectURL(blob);
+        rec.chunks = []; // Uvoľníme pole
+        playViewerBlob(ch, rec.blobUrl);
+      }
+    }
+
+    function playViewerBlob(ch, srcUrl) {
+      document.getElementById("screenOverlay").classList.add("hidden");
+      document.getElementById("viewerProgressWrap").style.display = "none";
+      const player = document.getElementById("tvStreamPlayer");
+      const audioViz = document.getElementById("tvAudioVisual");
+      document.getElementById("tvLiveCanvas").style.display = "none";
+      player.style.display = "block";
+
+      const isAudio = (ch.mime || "").startsWith("audio/");
+      audioViz.style.display = isAudio ? "block" : "none";
+      if (isAudio) drawAudioPoster(ch);
+
+      player.src = srcUrl;
+      player.muted = false; player.volume = 1.0;
+
+      player.onloadedmetadata = () => {
+        const elapsed = Math.max(0, (Date.now() - ch.startedAt) / 1000);
+        const dur = player.duration && isFinite(player.duration) ? player.duration : ch.durationSec;
+        if (dur > 1 && elapsed > 0) player.currentTime = elapsed % dur;
+      };
+      player.onended = () => {
+        if (ch.isLive && state.loadedFileKey === `${ch.id}:${ch.fileId}`) {
+          player.currentTime = 0; player.play().catch(() => {});
+        }
+      };
+      player.play().catch(() => {
+        player.muted = true; player.play().catch(() => {});
+        document.getElementById("unmuteBtn").style.display = "block";
+      });
+    }
+
     function syncViewerPlayback() {
       const ch = state.channels.find(c => c.id === state.selectedChannel) || state.channels[0];
       document.getElementById("hudChannelTag").textContent = `${ch.code} // ${ch.name}`;
+      document.getElementById("hudViewersTag").textContent = `👁️ ${state.viewers[ch.id] || 0} divákov`;
       document.getElementById("tvTickerText").textContent = ch.ticker;
       document.getElementById("tickerBadge").textContent = ch.id === 3 ? "PODCAST SPRÁVY" : "LIVE INFO";
 
       const overlay = document.getElementById("screenOverlay");
       const title = document.getElementById("overlayTitle");
       const desc = document.getElementById("overlayDesc");
-      const player = document.getElementById("tvStreamPlayer");
-      const audioViz = document.getElementById("tvAudioVisual");
+      const pWrap = document.getElementById("viewerProgressWrap");
 
       if (!state.tvPower) {
-        overlay.classList.remove("hidden");
-        title.textContent = "TELEVÍZIA JE VYPNUTÁ";
-        desc.textContent = "Prevádzkovateľ vypol celé vysielanie.";
-        stopViewerMedia();
+        overlay.classList.remove("hidden"); pWrap.style.display = "none";
+        title.textContent = "TELEVÍZIA JE VYPNUTÁ"; desc.textContent = "Prevádzkovateľ vypol celé vysielanie.";
+        stopViewerMedia(); return;
+      }
+
+      if (!ch.isLive) {
+        overlay.classList.remove("hidden"); pWrap.style.display = "none";
+        title.textContent = `${ch.name} JE OFFLINE`; desc.textContent = "Čaká sa na nahranie videa/hudby alebo spustenie vysielania.";
+        stopViewerMedia(); return;
+      }
+
+      if (ch.mode === "wss_live") {
+        overlay.classList.add("hidden"); pWrap.style.display = "none";
+        document.getElementById("tvStreamPlayer").style.display = "none";
+        document.getElementById("tvAudioVisual").style.display = "none";
+        document.getElementById("tvLiveCanvas").style.display = "block";
         return;
       }
 
-      if (!ch.isLive || !ch.fileUrl) {
-        overlay.classList.remove("hidden");
-        title.textContent = `${ch.name} JE OFFLINE`;
-        desc.textContent = "Čaká sa na nahranie videa alebo podcastu v Štúdiu.";
-        stopViewerMedia();
+      const key = `${ch.id}:${ch.fileId}`;
+      if (state.loadedFileKey === key) return;
+      state.loadedFileKey = key;
+
+      if (ch.mode === "url" && ch.fileUrl) {
+        playViewerBlob(ch, ch.fileUrl);
         return;
       }
 
-      overlay.classList.add("hidden");
-      const isAudio = (ch.mime || "").startsWith("audio/");
-      audioViz.style.display = isAudio ? "block" : "none";
-      if (isAudio) drawAudioPoster(ch);
-
-      if (state.loadedStreamUrl !== ch.fileUrl) {
-        state.loadedStreamUrl = ch.fileUrl;
-        player.src = ch.fileUrl;
-        player.muted = false; player.volume = 1.0;
-
-        player.onloadedmetadata = () => {
-          const elapsed = Math.max(0, (Date.now() - ch.startedAt) / 1000);
-          const dur = player.duration && isFinite(player.duration) ? player.duration : ch.durationSec;
-          if (dur > 1 && elapsed > 0) player.currentTime = elapsed % dur;
-        };
-        player.onended = () => {
-          if (ch.isLive && state.loadedStreamUrl === ch.fileUrl) {
-            player.currentTime = 0; player.play().catch(() => {});
-          }
-        };
-        player.play().catch(() => {
-          player.muted = true; player.play().catch(() => {});
-          document.getElementById("unmuteBtn").style.display = "block";
-        });
+      const rec = viewerRecv.get(ch.fileId);
+      if (rec?.blobUrl) {
+        playViewerBlob(ch, rec.blobUrl);
+        return;
       }
+
+      overlay.classList.remove("hidden");
+      title.textContent = "NAČÍTAVAM VYSIELANIE...";
+      desc.textContent = `Prijímam súbor (${ch.filename}) cez WSS Cloud databázu.`;
+      pWrap.style.display = "block";
+      pubMqtt(`prismtv/${NS}/req`, { kind: "NEED_FILE", chId: ch.id, fileId: ch.fileId, fromId: state.clientId }, false, 1);
+
+      clearInterval(missingCheckTimer);
+      missingCheckTimer = setInterval(() => {
+        const cur = viewerRecv.get(ch.fileId);
+        if (cur && cur.blobUrl) return clearInterval(missingCheckTimer);
+        if (cur && cur.received < cur.total) {
+          const miss = [];
+          for (let i = 0; i < cur.total; i++) if (!cur.chunks[i]) miss.push(i);
+          if (miss.length > 0) pubMqtt(`prismtv/${NS}/req`, { kind: "NEED_MISSING", chId: ch.id, fileId: ch.fileId, missing: miss }, false, 0);
+        } else if (!cur) {
+          pubMqtt(`prismtv/${NS}/req`, { kind: "NEED_FILE", chId: ch.id, fileId: ch.fileId, fromId: state.clientId }, false, 0);
+        }
+      }, 4000);
     }
 
     function stopViewerMedia() {
-      state.loadedStreamUrl = "";
+      state.loadedFileKey = "";
+      clearInterval(missingCheckTimer);
       const p = document.getElementById("tvStreamPlayer");
       p.pause(); p.removeAttribute("src"); p.load();
+      document.getElementById("tvLiveCanvas").style.display = "none";
       document.getElementById("tvAudioVisual").style.display = "none";
       document.getElementById("unmuteBtn").style.display = "none";
     }
@@ -809,7 +1003,176 @@
       ctx.fillText(ch.filename || ch.name, c.width / 2, c.height / 2 + 25);
     }
 
-    function unmuteTv() { unlockAudioOnGesture(); }
+    // =========================================================================
+    // NAHRAŤ PODCAST (KAMERA + MIC) & ŽIVÝ MIKROFÓN CEZ WSS
+    // =========================================================================
+    async function toggleRecordPodcast() {
+      const btn = document.getElementById("recPodcastBtn");
+      const preview = document.getElementById("studioFilePreview");
+      const camPrev = document.getElementById("studioCamPreview");
+      if (!isRecordingPod) {
+        try {
+          podStream = await navigator.mediaDevices.getUserMedia({ video: { width: 854, height: 480 }, audio: true });
+          preview.style.display = "none"; camPrev.style.display = "block";
+          camPrev.srcObject = podStream;
+          podChunks = [];
+          podRecorder = new MediaRecorder(podStream, {
+            mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus") ? "video/webm;codecs=vp8,opus" : "video/webm",
+            videoBitsPerSecond: 500000
+          });
+          podRecorder.ondataavailable = (e) => { if (e.data.size > 0) podChunks.push(e.data); };
+          podRecorder.onstop = async () => {
+            const blob = new Blob(podChunks, { type: "video/webm" });
+            const file = new File([blob], `podcast-${Date.now()}.webm`, { type: "video/webm" });
+            podStream.getTracks().forEach(t => t.stop());
+            studioQueue = [file]; studioQueueIdx = 0;
+            await prepareAndBroadcastFile(file);
+          };
+          podRecorder.start(500);
+          isRecordingPod = true;
+          btn.textContent = "⏹️ Ukončiť & Vysielať Podcast"; btn.className = "btn btn-danger";
+        } catch (err) { alert("Kamera/Mikrofón chyba: " + err.message); }
+      } else {
+        isRecordingPod = false;
+        btn.textContent = "🎙️ Nahrať Podcast (Kamera + Mic)"; btn.className = "btn btn-cyan";
+        podRecorder.stop();
+      }
+    }
+
+    async function toggleLiveWssMicCam() {
+      const btn = document.getElementById("liveWssBtn");
+      const preview = document.getElementById("studioFilePreview");
+      const camPrev = document.getElementById("studioCamPreview");
+      const chId = Number(document.getElementById("studioChannelSelect").value);
+
+      if (!isLiveWss) {
+        try {
+          liveWssStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: true });
+          preview.pause(); preview.style.display = "none";
+          camPrev.style.display = "block"; camPrev.srcObject = liveWssStream;
+
+          liveWssCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = liveWssCtx.createMediaStreamSource(liveWssStream);
+          const proc = liveWssCtx.createScriptProcessor(4096, 1, 1);
+          const zero = liveWssCtx.createGain(); zero.gain.value = 0;
+          src.connect(proc); proc.connect(zero); zero.connect(liveWssCtx.destination);
+          liveWssPcm = []; liveWssSamples = 0;
+          proc.onaudioprocess = (e) => {
+            if (!isLiveWss) return;
+            liveWssPcm.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+            liveWssSamples += e.inputBuffer.length;
+          };
+
+          isLiveWss = true;
+          const ch = state.channels.find(c => c.id === chId);
+          const now = Date.now();
+          ch.isLive = true; ch.mode = "wss_live"; ch.startedAt = now; ch.endsAt = now + FOUR_HOURS_MS;
+          ch.fileId = "live_" + now; ch.filename = "Živý Mikrofón & Kamera";
+          publishTvState(); renderChannelsBar();
+
+          btn.textContent = "⏹️ Vypnúť Živú Kameru"; btn.className = "btn btn-danger";
+          const c = document.createElement("canvas"); c.width = 400; c.height = 225;
+          const ctx = c.getContext("2d");
+          liveWssTimer = setInterval(() => {
+            if (!isLiveWss) return;
+            ctx.drawImage(camPrev, 0, 0, 400, 225);
+            const img = c.toDataURL("image/jpeg", 0.42);
+            const pcm = encodePcm(liveWssCtx.sampleRate, 12000);
+            pubMqtt(`prismtv/${NS}/live/${chId}`, { fromId: state.clientId, img, pcm, sr: 12000 }, false, 0);
+          }, 260);
+        } catch (err) { alert("Kamera/Mic chyba: " + err.message); }
+      } else {
+        isLiveWss = false;
+        clearInterval(liveWssTimer);
+        if (liveWssStream) liveWssStream.getTracks().forEach(t => t.stop());
+        if (liveWssCtx) liveWssCtx.close();
+        camPrev.style.display = "none"; preview.style.display = "block";
+        btn.textContent = "🔴 Živo cez Mikrofón + Kameru"; btn.className = "btn btn-lime";
+        stopBroadcast();
+      }
+    }
+
+    function encodePcm(srcSr, targetSr) {
+      if (liveWssSamples === 0) return "";
+      const ratio = srcSr / targetSr;
+      const merged = new Float32Array(liveWssSamples);
+      let off = 0; for (const ch of liveWssPcm) { merged.set(ch, off); off += ch.length; }
+      liveWssPcm = []; liveWssSamples = 0;
+      const len = Math.floor(merged.length / ratio);
+      const int16 = new Int16Array(len);
+      for (let i = 0; i < len; i++) {
+        const s = Math.max(-1, Math.min(1, merged[Math.floor(i * ratio)] || 0));
+        int16[i] = s < 0 ? s * 32768 : s * 32767;
+      }
+      return uint8ToBase64(new Uint8Array(int16.buffer));
+    }
+
+    liveRelayImg.onload = () => {
+      const c = document.getElementById("tvLiveCanvas");
+      c.getContext("2d").drawImage(liveRelayImg, 0, 0, c.width, c.height);
+    };
+
+    function handleLiveWssPacket(pkt) {
+      if (pkt.img) liveRelayImg.src = pkt.img;
+      if (pkt.pcm) {
+        try {
+          if (!viewerAudioCtx) { viewerAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); nextAudioTime = viewerAudioCtx.currentTime; }
+          if (viewerAudioCtx.state === "suspended") { document.getElementById("unmuteBtn").style.display = "block"; return; }
+          const int16 = new Int16Array(base64ToUint8(pkt.pcm).buffer);
+          if (!int16.length) return;
+          const buf = viewerAudioCtx.createBuffer(1, int16.length, pkt.sr || 12000);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < int16.length; i++) d[i] = int16[i] / 32768;
+          const src = viewerAudioCtx.createBufferSource();
+          src.buffer = buf; src.connect(viewerAudioCtx.destination);
+          const now = viewerAudioCtx.currentTime;
+          if (nextAudioTime < now || nextAudioTime > now + 0.5) nextAudioTime = now + 0.04;
+          src.start(nextAudioTime); nextAudioTime += buf.duration;
+        } catch {}
+      }
+    }
+
+    // =========================================================================
+    // OVLÁDANIE TV, CHAT, 12 REKLÁM
+    // =========================================================================
+    function publishTvState() {
+      pubMqtt(`prismtv/${NS}/state`, { tvPower: state.tvPower, channels: state.channels }, true, 1);
+    }
+
+    function stopBroadcast() {
+      clearTimeout(queueNextTimer);
+      studioQueue = []; studioQueueIdx = -1;
+      const chId = Number(document.getElementById("studioChannelSelect").value);
+      studioFiles.delete(chId);
+      if (activeSendTimers.has(chId)) { clearInterval(activeSendTimers.get(chId)); activeSendTimers.delete(chId); }
+      const preview = document.getElementById("studioFilePreview");
+      preview.pause(); preview.removeAttribute("src"); preview.load();
+      document.getElementById("uploadStatusText").textContent = "Vysielanie zastavené a súbor vymazaný.";
+      const ch = state.channels.find(c => c.id === chId);
+      ch.isLive = false; ch.startedAt = 0; ch.endsAt = 0; ch.activeAdSlot = 0; ch.adEndsAt = 0;
+      ch.fileId = ""; ch.fileUrl = ""; ch.totalChunks = 0; ch.filename = "";
+      publishTvState(); renderChannelsBar(); syncViewerPlayback();
+    }
+
+    function setMasterPower(power) {
+      state.tvPower = Boolean(power);
+      if (!state.tvPower) {
+        clearTimeout(queueNextTimer); studioQueue = [];
+        studioFiles.clear();
+        for (const tid of activeSendTimers.values()) clearInterval(tid);
+        activeSendTimers.clear();
+        state.channels.forEach(c => { c.isLive = false; c.startedAt = 0; c.endsAt = 0; c.activeAdSlot = 0; c.adEndsAt = 0; c.fileId = ""; c.fileUrl = ""; c.totalChunks = 0; });
+      }
+      publishTvState(); updatePowerUI(); renderChannelsBar(); syncViewerPlayback();
+    }
+
+    function updateTickerCloud() {
+      const chId = Number(document.getElementById("studioChannelSelect").value);
+      const ticker = document.getElementById("studioTickerInput").value.trim();
+      if (!ticker) return alert("Zadaj text.");
+      state.channels.find(c => c.id === chId).ticker = ticker.slice(0, 240);
+      publishTvState(); syncViewerPlayback();
+    }
 
     function switchTab(name, btn) {
       unlockAudioOnGesture();
@@ -823,14 +1186,20 @@
       return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    function logGh(msg) {
-      const box = document.getElementById("ghLogBox");
+    function logWss(msg) {
+      const box = document.getElementById("wssLogBox");
       if (!box) return;
       box.innerHTML = `<div>[${new Date().toLocaleTimeString("sk-SK")}] ${escapeHtml(msg)}</div>` + box.innerHTML;
     }
 
+    function updateWsPill(mode, text) {
+      const dot = document.getElementById("wsDot");
+      dot.className = "dot" + (mode === "ok" ? " ok" : mode === "warn" ? " warn" : "");
+      document.getElementById("wsStatusText").textContent = text;
+    }
+
     function copyShareLink() {
-      const link = `${location.origin}${location.pathname}?owner=${encodeURIComponent(state.owner)}&repo=${encodeURIComponent(state.repo)}`;
+      const link = `${location.origin}${location.pathname}?ns=${encodeURIComponent(NS)}&broker=${encodeURIComponent(state.brokerUrl)}`;
       navigator.clipboard?.writeText(link).then(() => alert("Odkaz pre divákov skopírovaný:\n\n" + link)).catch(() => prompt("Skopíruj odkaz:", link));
     }
 
@@ -841,7 +1210,7 @@
         return `
           <div class="channel-card ${isSel ? "selected" : ""}" onclick="selectChannel(${ch.id})">
             <div class="ch-top">
-              <span class="ch-code">${escapeHtml(ch.code)}</span>
+              <span class="ch-code">${escapeHtml(ch.code)} • 👁️ ${state.viewers[ch.id] || 0}</span>
               <span class="live-badge ${live ? "on" : ""}">${live ? "● LIVE" : "OFFLINE"}</span>
             </div>
             <div class="ch-name">${escapeHtml(ch.name)}</div>
@@ -855,14 +1224,34 @@
       if (state.selectedChannel === channelId) return;
       state.selectedChannel = channelId;
       stopViewerMedia();
-      renderChannelsBar();
-      syncViewerPlayback();
+      document.getElementById("chatMessages").innerHTML = "";
+      sendPresenceHeartbeat(); renderChannelsBar(); syncViewerPlayback();
     }
 
     function updatePowerUI() {
       const dot = document.getElementById("powerDot"), txt = document.getElementById("powerText");
       if (state.tvPower) { dot.className = "dot ok"; txt.textContent = "TV: ZAPNUTÁ"; }
       else { dot.className = "dot"; txt.textContent = "TV: VYPNUTÁ"; }
+    }
+
+    function unmuteTv() { unlockAudioOnGesture(); }
+
+    function sendChat(e) {
+      e.preventDefault();
+      const nick = document.getElementById("chatNick").value.trim() || "Divák";
+      const text = document.getElementById("chatInput").value.trim();
+      if (!text) return;
+      appendChat(nick, text);
+      pubMqtt(`prismtv/${NS}/chat/${state.selectedChannel}`, { fromId: state.clientId, user: nick, text }, false, 0);
+      document.getElementById("chatInput").value = "";
+    }
+
+    function appendChat(user, text) {
+      const box = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      div.className = "chat-msg";
+      div.innerHTML = `<strong>${escapeHtml(user)}:</strong>${escapeHtml(text)}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
 
     function updateUIAndAutoExpire() {
@@ -886,8 +1275,7 @@
           adBox.classList.remove("active");
         }
       } else {
-        hudTimer.textContent = "OFFLINE";
-        adBox.classList.remove("active");
+        hudTimer.textContent = "OFFLINE"; adBox.classList.remove("active");
       }
 
       if (state.studioUnlocked) {
@@ -896,13 +1284,11 @@
         const el = document.getElementById("studioTimerDisplay");
         if (sCh && sCh.isLive) { el.textContent = "🔴 LIVE"; el.style.color = "#ff00d4"; }
         else { el.textContent = "PRIPRAVENÉ"; el.style.color = "#b8ff00"; }
-
         if (sCh && sCh.isLive && sCh.endsAt > 0 && sCh.endsAt <= now) stopBroadcast();
         if (sCh && sCh.activeAdSlot > 0 && sCh.adEndsAt <= now) stopActiveAd();
       }
     }
 
-    // 12 REKLÁM NA GITHUB
     function renderAdsGrid() {
       document.getElementById("adsGrid").innerHTML = state.ads.map(ad => `
         <div class="ad-card">
@@ -919,7 +1305,7 @@
           <div style="display:flex; gap:6px; align-items:center;">
             <input type="number" id="adDur_${ad.slot}" value="${ad.durationSec}" min="5" max="120" style="max-width:78px;" />
             <label class="btn btn-ghost" style="flex:1; font-size:0.78rem; padding:8px;">
-              ☁️ Nahrať na GitHub
+              ☁️ Nahrať Obrázok
               <input type="file" accept="image/*" style="display:none;" onchange="uploadAdImage(${ad.slot}, this)" />
             </label>
           </div>
@@ -930,15 +1316,26 @@
         </div>`).join("");
     }
 
+    async function compressForMqtt(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          const scale = Math.min(1, 960 / img.width, 540 / img.height);
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          let out = c.toDataURL("image/webp", 0.72);
+          if (out.length > 50000) out = c.toDataURL("image/jpeg", 0.48);
+          resolve(out);
+        };
+        img.onerror = reject; img.src = URL.createObjectURL(file);
+      });
+    }
+
     async function uploadAdImage(slot, input) {
       const file = input.files?.[0]; if (!file) return;
-      const b64 = await fileToBase64(file);
-      const path = `ads/ad-${slot}-${Date.now()}.png`;
-      await ghPutFile(path, b64, `Reklama #${slot}`);
-      const url = `https://raw.githubusercontent.com/${state.owner}/${state.repo}/${state.branch}/${path}`;
-      document.getElementById(`adImg_${slot}`).value = url;
+      document.getElementById(`adImg_${slot}`).value = await compressForMqtt(file);
       await saveAd(slot);
-      logGh(`Obrázok Reklamy #${slot} nahraný na GitHub.`);
     }
 
     async function saveAd(slot) {
@@ -948,24 +1345,24 @@
       ad.imageUrl = document.getElementById(`adImg_${slot}`).value.trim();
       ad.durationSec = Math.min(120, Math.max(5, Number(document.getElementById(`adDur_${slot}`).value) || 15));
       ad.enabled = document.getElementById(`adEn_${slot}`).checked;
-      await saveTvStateToGitHub();
+      await idbSet("ads_list", state.ads);
+      pubMqtt(`prismtv/${NS}/ad/${slot}`, ad, true, 1);
       renderAdsGrid();
     }
 
-    async function triggerAd(slot) {
+    function triggerAd(slot) {
       const chId = Number(document.getElementById("studioChannelSelect").value);
       const ch = state.channels.find(c => c.id === chId);
       const ad = state.ads[slot - 1];
       if (!ch || !ad) return;
-      ch.activeAdSlot = slot;
-      ch.adEndsAt = Date.now() + ad.durationSec * 1000;
-      await saveTvStateToGitHub();
+      ch.activeAdSlot = slot; ch.adEndsAt = Date.now() + ad.durationSec * 1000;
+      publishTvState();
     }
 
-    async function stopActiveAd() {
+    function stopActiveAd() {
       const chId = Number(document.getElementById("studioChannelSelect").value);
       const ch = state.channels.find(c => c.id === chId);
-      if (ch) { ch.activeAdSlot = 0; ch.adEndsAt = 0; await saveTvStateToGitHub(); }
+      if (ch) { ch.activeAdSlot = 0; ch.adEndsAt = 0; publishTvState(); }
     }
 
     function toggleAutoAds() {
